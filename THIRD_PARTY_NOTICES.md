@@ -79,6 +79,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## Logitech HID++ and PlayStation controller readers
+
+- **[Solaar](https://github.com/pwr-Solaar/Solaar)** documents the HID++ 2.0 report layout and the Root (0x0000), Device Name (0x0005), Battery Status (0x1000) and Unified Battery (0x1004) features. Volti implements these requests from the protocol description and incorporates no Solaar code.
+- **Linux `hid-playstation`** ([drivers/hid/hid-playstation.c](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c)) documents the battery status byte of DualShock 4 and DualSense input reports. Volti reads that byte from the documented offsets and incorporates no kernel code.
+
 ## Dracula palette and original Stinger research
 
 - **Dracula Theme**, by Zeno Rocha and contributors. Volti uses the published color values from the [Dracula specification](https://spec.draculatheme.com/). The theme controls are implemented in Volti.

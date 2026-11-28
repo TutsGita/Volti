@@ -40,7 +40,8 @@ namespace Volti {
     internal int Percent = -1;     // -1 when the device reports a status instead of a percentage.
     internal bool Charging, Unavailable;
 
-    internal bool HasAlerts { get { return Slot >= 0; } }
+    // Receiver slots and every discovered device that reports a percentage can raise alerts.
+    internal bool HasAlerts { get { return Slot >= 0 || (Transport != Transport.XInput && !Unavailable); } }
     internal bool HasPercent { get { return Percent >= 0; } }
 
     internal string TransportLabel {

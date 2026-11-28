@@ -22,6 +22,7 @@ namespace Volti {
     readonly FlatButton rename, restore;
     readonly TextBox nameEditor = new TextBox { MaxLength = 64, Visible = false, BorderStyle = BorderStyle.FixedSingle };
     Label lowLabel, criticalLabel;
+    HistoryChart chart;
     Stepper low, critical;
     string displayName = "";
     bool hover, pencilHover;
@@ -43,7 +44,11 @@ namespace Volti {
       restore = new FlatButton(L.T("Restore device name"), Glyph.Refresh, ButtonStyle.Subtle);
       restore.Click += (s, e) => { Settings.SetAlias(Device.Id, ""); SetDevice(Device); Changed(); };
       options.Controls.AddRange(new Control[] { trayLabel, trayToggle, rename, restore });
-      if (device.HasAlerts) AddAlerts(device.Slot);
+      if (device.HasAlerts) {
+        chart = new HistoryChart();
+        options.Controls.Add(chart);
+        AddAlerts(device.Id);
+      }
       Controls.Add(options);
 
       nameEditor.KeyDown += (s, e) => {
@@ -56,20 +61,20 @@ namespace Volti {
       SetDevice(device);
     }
 
-    void AddAlerts(int slot) {
+    void AddAlerts(string id) {
       lowLabel = new Label { Text = L.T("Low battery"), AutoEllipsis = true };
       criticalLabel = new Label { Text = L.T("Critical battery"), AutoEllipsis = true };
       low = new Stepper(L.T("Low battery"));
       critical = new Stepper(L.T("Critical battery"));
       Action refresh = () => {
         int lowLimit, criticalLimit;
-        Settings.LoadLimits(slot, out lowLimit, out criticalLimit);
+        Settings.LoadLimits(id, out lowLimit, out criticalLimit);
         low.SetRange(criticalLimit + 1, 100, lowLimit);
         critical.SetRange(1, lowLimit - 1, criticalLimit);
       };
       refresh();
-      low.Committed += value => { Settings.SaveLimit(slot, "Low", value); refresh(); Changed(); };
-      critical.Committed += value => { Settings.SaveLimit(slot, "Critical", value); refresh(); Changed(); };
+      low.Committed += value => { Settings.SaveLimit(id, "Low", value); refresh(); Changed(); };
+      critical.Committed += value => { Settings.SaveLimit(id, "Critical", value); refresh(); Changed(); };
       options.Controls.AddRange(new Control[] { lowLabel, criticalLabel, low, critical });
     }
 
@@ -85,6 +90,7 @@ namespace Volti {
       AccessibleName = displayName + ", " + device.DisplayLevel;
       AccessibleDescription = Detail();
       ArrangeOptions();
+      if (Expanded && chart != null) chart.Display(device);
       Invalidate();
     }
 
@@ -101,6 +107,7 @@ namespace Volti {
     internal void ToggleOptions() {
       Expanded = !Expanded;
       options.Visible = Expanded;
+      if (Expanded && chart != null) chart.Display(Device);
       ArrangeOptions();
       if (LayoutChanged != null) LayoutChanged(this, EventArgs.Empty);
       Invalidate();
@@ -108,6 +115,10 @@ namespace Volti {
 
     void ArrangeOptions() {
       int pad = Dpi.S(16), y = Dpi.S(4), width = Math.Max(Dpi.S(200), Width - pad * 2);
+      if (chart != null) {
+        chart.SetBounds(0, y + Dpi.S(6), width, HistoryChart.ChartHeight);
+        y += HistoryChart.ChartHeight + Dpi.S(14);
+      }
       if (trayToggle.Visible) {
         trayToggle.Location = new Point(width - trayToggle.Width, y + Dpi.S(4));
         trayLabel.SetBounds(0, y, width - trayToggle.Width - Dpi.S(8), Dpi.S(34));

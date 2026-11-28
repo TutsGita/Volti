@@ -59,7 +59,7 @@ namespace Volti {
     readonly ScrollPanel scroll = new ScrollPanel();
     readonly List<Control> stack = new List<Control>();
     readonly Font sectionFont = new Font("Segoe UI", 9f, FontStyle.Bold);
-    readonly Toggle startup, alerts;
+    readonly Toggle startup, alerts, lowestOnly;
     readonly Dictionary<string, FlatButton> languages = new Dictionary<string, FlatButton>();
     internal event EventHandler PreferencesChanged, LanguageChanged, TestNotice, Detect, CheckUpdates;
 
@@ -74,7 +74,7 @@ namespace Volti {
       alerts = new Toggle(L.T("Battery notifications"));
       alerts.Set(Settings.AlertsEnabled);
       alerts.CheckedChanged += (s, e) => { Settings.AlertsEnabled = alerts.Checked; Raise(PreferencesChanged); };
-      Row("Battery notifications", "Low and critical alerts for receivers that support them.", alerts);
+      Row("Battery notifications", "Alerts for each device, with its own limits.", alerts);
       var test = new FlatButton(L.T("Test"), Glyph.Bell);
       test.Click += (s, e) => Raise(TestNotice);
       Row("Test battery notification", null, test);
@@ -99,6 +99,10 @@ namespace Volti {
       var taskbar = new FlatButton(L.T("Open"), Glyph.Gear);
       taskbar.Click += (s, e) => OpenTaskbarSettings();
       Row("Tray icons", "Choose which icons stay next to the clock.", taskbar);
+      lowestOnly = new Toggle(L.T("Single tray icon"));
+      lowestOnly.Set(Settings.TrayLowestOnly);
+      lowestOnly.CheckedChanged += (s, e) => { Settings.TrayLowestOnly = lowestOnly.Checked; Raise(PreferencesChanged); };
+      Row("Single tray icon", "One icon with the lowest battery level instead of one per device.", lowestOnly);
 
       Section("About");
       var github = new FlatButton("GitHub", Glyph.Info, ButtonStyle.Subtle);
