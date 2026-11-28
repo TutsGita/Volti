@@ -2,7 +2,7 @@
 
 ## MingCute device icons
 
-Mouse and headphone icons are from MingCute, supplied through SVG Repo.
+The legacy mouse and headphone image files are from MingCute, supplied through SVG Repo. Since 0.5.0 the panel and tray draw original scalable mouse and headset outlines in DeviceArt.
 
 - Upstream project https://github.com/mingcute-design/mingcute-icons
 - License Apache License 2.0, included in `assets/LICENSE-MingCute.txt`
@@ -79,6 +79,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## Logitech HID++ and PlayStation controller readers
+
+- **[Solaar](https://github.com/pwr-Solaar/Solaar)** documents the HID++ 2.0 report layout and the Root (0x0000), Device Name (0x0005), Battery Status (0x1000) and Unified Battery (0x1004) features. Volti implements these requests from the protocol description and incorporates no Solaar code.
+- **Linux `hid-playstation`** ([drivers/hid/hid-playstation.c](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c)) documents the battery status byte of DualShock 4 and DualSense input reports. Volti reads that byte from the documented offsets and incorporates no kernel code.
+
 ## Dracula palette and original Stinger research
 
 - **Dracula Theme**, by Zeno Rocha and contributors. Volti uses the published color values from the [Dracula specification](https://spec.draculatheme.com/). The theme controls are implemented in Volti.
@@ -117,3 +122,11 @@ Static inspection used the embedded app ZIP64 archive beginning at offset 306783
 | Pulsefire Haste 2 Wireless | Haste 2 Wireless support symbols in this installer. The packet format comes from separate NGENUITY 3.1 research | Experimental reader for `03F0:0D97` / `03F0:0F98` |
 
 String matches identify candidates and do not establish a working protocol. The Haste 2 reader uses the connection and battery queries documented by [PMarinov1994/ngenuity-linux-cli](https://github.com/PMarinov1994/ngenuity-linux-cli) and [Halo Battery contributors](https://github.com/HeyOkay/HaloBattery/blob/main/docs/protocols.md#hyperx-pulsefire-haste-2-wireless-ngenuity-protocol). It was implemented in Volti with an interface and report-length check. No vendor binaries, resources or decompiled code are redistributed.
+
+## Color palette references
+
+Volti adapts colors from [Rosé Pine](https://rosepinetheme.com/palette/) and [Catppuccin Macchiato](https://catppuccin.com/palette/). Additional palette references include [SynthWave ’84](https://github.com/robb0wen/synthwave-vscode) and [Tokyo Night](https://github.com/enkia/tokyo-night-vscode-theme). Volti draws its own icon styles.
+
+## Device icon references
+
+The WinForms device glyphs are drawn by Volti. Visual references include the [Lucide keyboard](https://lucide.dev/icons/keyboard), [headphones](https://lucide.dev/icons/headphones), [gamepad](https://lucide.dev/icons/gamepad-2) and [speaker](https://lucide.dev/icons/speaker).
