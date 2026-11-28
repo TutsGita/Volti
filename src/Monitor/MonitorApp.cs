@@ -16,6 +16,7 @@ namespace Volti {
     readonly System.Windows.Forms.Timer bridge = new System.Windows.Forms.Timer { Interval = 250 };
     readonly BatteryHistory history = new BatteryHistory(Path.Combine(
       Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Volti", "battery-history.json"));
+    readonly BatteryLog log = new BatteryLog(BatteryLog.DefaultPath);
     readonly AlertTracker alerts = new AlertTracker();
     readonly Icon appIcon = AppIcon.Load();
     readonly TrayIcons tray;
@@ -74,22 +75,23 @@ namespace Volti {
         queued[slot] = value;
         queuedTimes[slot] = stamp;
         Post(() => {
-          bool changed = slots[slot] != value;
           slots[slot] = value;
           slotTimes[slot] = stamp;
           Publish();
-          if (changed) CheckAlert(slot);
         });
       }
     }
 
-    public void SetReceiver(string path, string name, int percent) {
+    public void SetReceiver(string path, string name, int percent) { SetReceiver(path, name, percent, false); }
+
+    public void SetReceiver(string path, string name, int percent, bool charging) {
       string id = "receiver:" + path.ToUpperInvariant();
       Post(() => {
         if (name == null) {
           if (!receiverRows.Remove(id)) return;
         } else {
-          string row = new DeviceReading(id, name, percent.ToString(), percent < 0 ? "" : Battery.MinuteStamp(DateTime.UtcNow)).Encode();
+          string level = percent.ToString(System.Globalization.CultureInfo.InvariantCulture) + (charging && percent >= 0 ? "  " + Battery.Charging : "");
+          string row = new DeviceReading(id, name, level, percent < 0 ? "" : Battery.MinuteStamp(DateTime.UtcNow)).Encode();
           string previous;
           if (receiverRows.TryGetValue(id, out previous) && previous == row) return;
           receiverRows[id] = row;
@@ -121,13 +123,18 @@ namespace Volti {
       };
       history.FinishObservation();
       publishPending = !link.Publish(snapshot.Mouse, snapshot.Headset, snapshot.Status, snapshot.Devices, snapshot.MouseTime, snapshot.HeadsetTime);
-      tray.Update(DeviceCatalog.From(snapshot));
+      var devices = DeviceCatalog.From(snapshot);
+      DateTime now = DateTime.UtcNow;
+      foreach (var device in devices) if (device.HasPercent) log.Record(device.Id, device.Percent, device.Charging, now);
+      tray.Update(devices);
+      CheckAlerts(devices);
     }
 
     void Sync() {
       if (link.UpdateExit.WaitOne(0)) { ExitThread(); return; }
       if (publishPending) Publish();
       history.Save(false);
+      log.Save(false);
       DateTime now = DateTime.UtcNow;
       bool manual = link.Detect.WaitOne(0);
       if (manual) reportScan = true;
@@ -153,8 +160,7 @@ namespace Volti {
       tray.ApplyTheme();
       tray.Update(DeviceCatalog.From(snapshot));
       if (!alertsEnabled && notice != null) { notice.Dispose(); notice = null; }
-      CheckAlert(0);
-      CheckAlert(1);
+      CheckAlerts(DeviceCatalog.From(snapshot));
     }
 
     void DiscoverReceivers() {
@@ -198,14 +204,18 @@ namespace Volti {
       });
     }
 
-    void CheckAlert(int slot) {
-      AlertLevel level = alerts.Check(slot, slots[slot]);
-      if (!alertsEnabled || level == AlertLevel.None) return;
-      int percent;
-      Battery.TryPercent(slots[slot], out percent);
-      var device = DeviceCatalog.Slot(slot, slots[slot], slot == 0 ? snapshot.MouseTime : snapshot.HeadsetTime);
-      string advice = level == AlertLevel.Critical ? "" : Battery.Remaining(device.RemainingMinutes);
-      ShowNotice(level == AlertLevel.Critical, percent, device.DisplayName + "\n" + (advice.Length == 0 ? L.T("Connect the charger") : advice));
+    // Every device with a percentage has its own thresholds. The most urgent new alert is shown.
+    void CheckAlerts(IList<DeviceView> devices) {
+      DeviceView worst = null;
+      AlertLevel worstLevel = AlertLevel.None;
+      foreach (var device in devices) {
+        if (!device.HasAlerts || !device.HasPercent) continue;
+        AlertLevel level = alerts.Check(device.Id, device.Percent, device.Charging);
+        if (level > worstLevel || (level == worstLevel && level != AlertLevel.None && device.Percent < worst.Percent)) { worst = device; worstLevel = level; }
+      }
+      if (!alertsEnabled || worst == null) return;
+      string advice = worstLevel == AlertLevel.Critical ? "" : Battery.Remaining(worst.RemainingMinutes);
+      ShowNotice(worstLevel == AlertLevel.Critical, worst.Percent, worst.DisplayName + "\n" + (advice.Length == 0 ? L.T("Connect the charger") : advice));
     }
 
     void ShowNotice(bool critical, int percent, string message) {
@@ -227,6 +237,7 @@ namespace Volti {
       stopping = true;
       bridge.Dispose();
       history.Save(true);
+      log.Save(true);
       if (notice != null) notice.Dispose();
       deviceChanges.DestroyHandle();
       tray.Dispose();

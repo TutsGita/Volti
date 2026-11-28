@@ -25,7 +25,7 @@ namespace Volti.Tests {
     static int Main(string[] args) {
       string root = args.Length > 0 ? args[0] : Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", ".."));
       L.CatalogFolder = Path.Combine(root, "assets", "lang");
-      foreach (var test in new Action[] { Receivers, HyperX, Jbl, Synapse, Readings, History, Catalog, Alerts, Updates, Themes }) {
+      foreach (var test in new Action[] { Receivers, HyperX, Jbl, Synapse, Readings, History, Catalog, Alerts, Log, NewDevices, Updates, Themes }) {
         try { test(); }
         catch (Exception ex) { failures++; Console.WriteLine("FAIL " + test.Method.Name + ": " + ex); }
       }
@@ -145,16 +145,105 @@ namespace Volti.Tests {
     }
 
     static void Alerts() {
-      var alerts = new AlertTracker();
-      alerts.SetLimits(0, 20, 5);
-      Equal(AlertLevel.None, alerts.Check(0, "50%"), "above low");
-      Equal(AlertLevel.Low, alerts.Check(0, "20%"), "enters low");
-      Equal(AlertLevel.None, alerts.Check(0, "19%"), "low fires once");
-      Equal(AlertLevel.Critical, alerts.Check(0, "5%"), "enters critical");
-      Equal(AlertLevel.None, alerts.Check(0, "Disconnected"), "status keeps state");
-      Equal(AlertLevel.None, alerts.Check(0, "4%"), "critical fires once");
-      Equal(AlertLevel.None, alerts.Check(0, "30%"), "rearms when charged");
-      Equal(AlertLevel.Low, alerts.Check(0, "15%"), "fires again after rearm");
+      var alerts = new AlertTracker(id => new[] { 20, 5 });
+      Equal(AlertLevel.None, alerts.Check("mouse", "50%"), "above low");
+      Equal(AlertLevel.Low, alerts.Check("mouse", "20%"), "enters low");
+      Equal(AlertLevel.None, alerts.Check("mouse", "19%"), "low fires once");
+      Equal(AlertLevel.Critical, alerts.Check("mouse", "5%"), "enters critical");
+      Equal(AlertLevel.None, alerts.Check("mouse", "Disconnected"), "status keeps state");
+      Equal(AlertLevel.None, alerts.Check("mouse", "4%"), "critical fires once");
+      Equal(AlertLevel.None, alerts.Check("mouse", "30%"), "rearms when charged");
+      Equal(AlertLevel.Low, alerts.Check("mouse", "15%"), "fires again after rearm");
+      // Discovered devices have their own limits and state.
+      alerts.SetLimits("BTHENUM\\BUDS", 40, 10);
+      Equal(AlertLevel.Low, alerts.Check("BTHENUM\\BUDS", 35, false), "own low limit");
+      Equal(AlertLevel.None, alerts.Check("BTHENUM\\BUDS", 8, true), "no alert while charging");
+      Equal(AlertLevel.Critical, alerts.Check("BTHENUM\\BUDS", 8, false), "critical after unplugging");
+      Equal(AlertLevel.None, alerts.Check("receiver:X", "-1"), "unavailable reading");
+      Equal(AlertLevel.Low, alerts.Check("synapse4:A", "18  ⚡".Replace("  ⚡", "")), "discovered level without percent sign");
+    }
+
+    static void Log() {
+      string path = Path.Combine(Path.GetTempPath(), "volti-log-" + Guid.NewGuid().ToString("N") + ".json");
+      try {
+        var log = new BatteryLog(path);
+        var start = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+        log.Record("mouse", 90, false, start);
+        log.Record("mouse", 90, false, start.AddMinutes(5));
+        Equal(1, log.Points("mouse").Count, "unchanged level within 15 min is skipped");
+        log.Record("mouse", 89, false, start.AddMinutes(6));
+        log.Record("mouse", 89, false, start.AddMinutes(30));
+        log.Record("mouse", 89, true, start.AddMinutes(31));
+        log.Record("mouse", 120, false, start.AddMinutes(32));
+        log.Record("mouse", 50, false, start.AddMinutes(1));
+        Equal(4, log.Points("mouse").Count, "changes, flat marker and charging recorded");
+        log.Record("mouse", 70, false, start.AddDays(8));
+        Equal(1, log.Points("mouse").Count, "points older than a week are dropped");
+        log.Record("buds", 40, true, start.AddDays(8));
+        log.Save(true);
+        var loaded = new BatteryLog(path);
+        Check(loaded.Points("mouse").Count == 1 && loaded.Points("mouse")[0].Percent == 70, "log round trip");
+        Check(loaded.Points("buds").Count == 1 && loaded.Points("buds")[0].Charging, "charging flag round trip");
+        Equal(0, loaded.Points("missing").Count, "unknown device");
+        Check(BatteryLog.Demo("mouse", 60, false).Count > 10, "demo curve");
+      } finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    static void NewDevices() {
+      var ds4 = new byte[64];
+      ds4[0] = 0x01; ds4[30] = 0x07;
+      Equal(75, ReceiverReports.DualShock4(ds4, 64), "DualShock 4 on battery");
+      ds4[30] = 0x14;
+      Equal(45 | ReceiverReports.ChargingFlag, ReceiverReports.DualShock4(ds4, 64), "DualShock 4 charging");
+      ds4[30] = 0x1B;
+      Equal(100, ReceiverReports.DualShock4(ds4, 64), "DualShock 4 full on cable");
+      var ds4bt = new byte[78];
+      ds4bt[0] = 0x11; ds4bt[32] = 0x03;
+      Equal(35, ReceiverReports.DualShock4(ds4bt, 78), "DualShock 4 Bluetooth");
+      Equal(-1, ReceiverReports.DualShock4(new byte[10] { 0x01, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, 10), "DualShock 4 short report");
+      var ds = new byte[64];
+      ds[0] = 0x01; ds[53] = 0x08;
+      Equal(85, ReceiverReports.DualSense(ds, 64), "DualSense on battery");
+      ds[53] = 0x13;
+      Equal(35 | ReceiverReports.ChargingFlag, ReceiverReports.DualSense(ds, 64), "DualSense charging");
+      ds[53] = 0x2A;
+      Equal(100, ReceiverReports.DualSense(ds, 64), "DualSense full");
+      ds[53] = 0xF0;
+      Equal(-1, ReceiverReports.DualSense(ds, 64), "DualSense error state");
+      Equal("Sony DualSense Wireless Controller", ReceiverReports.SonyModel(@"\\?\HID#VID_054C&PID_0CE6&MI_03#x"), "DualSense USB path");
+      Equal("Sony DualShock 4 Wireless Controller", ReceiverReports.SonyModel(@"\\?\HID#{00001124-0000-1000-8000-00805f9b34fb}_VID&0002054c_PID&09cc#x"), "DualShock 4 Bluetooth path");
+      Equal(null, ReceiverReports.SonyModel(@"\\?\HID#VID_046D&PID_C548#x"), "not a Sony path");
+
+      Check(LogitechBattery.IsLogitech(@"\\?\HID#VID_046D&PID_C548&MI_02&COL02#x"), "Logitech USB path");
+      Check(LogitechBattery.IsLogitech(@"\\?\HID#{00001812-0000-1000-8000-00805f9b34fb}_Dev_VID&02046d_PID&b034#x"), "Logitech Bluetooth path");
+      // A simulated receiver with a mouse in slot 2: Unified Battery at index 8, Device Name at index 3.
+      Func<byte[], byte[]> device = request => {
+        if (request[1] != 2) return null;
+        var reply = (byte[])request.Clone();
+        int function = request[3] >> 4;
+        if (request[2] == 0) {
+          int feature = (request[4] << 8) | request[5];
+          reply[4] = (byte)(feature == 0x1004 ? 8 : feature == 0x0005 ? 3 : 0);
+        } else if (request[2] == 8 && function == 1) { reply[4] = 64; reply[5] = 4; reply[6] = 1; }
+        else if (request[2] == 3 && function == 0) reply[4] = 12;
+        else if (request[2] == 3 && function == 1) {
+          byte[] name = System.Text.Encoding.ASCII.GetBytes("MX Master 3S");
+          Array.Clear(reply, 4, 16);
+          for (int i = request[4], j = 4; i < name.Length && j < 20; i++, j++) reply[j] = name[i];
+        } else if (request[2] == 3 && function == 2) reply[4] = 3;
+        return reply;
+      };
+      var readings = LogitechBattery.Query(device);
+      Check(readings.Count == 1 && readings[0].Index == 2 && readings[0].Percent == 64 && readings[0].Charging, "Logitech unified battery");
+      Check(readings.Count == 1 && readings[0].Name == "Logitech MX Master 3S" && readings[0].Kind == "mouse", "Logitech name and type");
+      Equal(DeviceKind.Mouse, DeviceArt.Kind(@"receiver:\\?\HID#VID_046D#X#HIDPP02-MOUSE", "Logitech MX Master 3S"), "Logitech kind from id");
+      var request0 = LogitechBattery.Request(2, 8, 1);
+      var error = new byte[20];
+      error[0] = 0x11; error[1] = 2; error[2] = 0xFF; error[3] = 8; error[4] = request0[3];
+      Equal(-1, LogitechBattery.Matches(request0, error, 20), "HID++ error reply");
+      int percent; bool charging;
+      Check(LogitechBattery.TryStatus(new byte[] { 0x11, 1, 5, 0x0B, 55, 50, 0, 0 }, out percent, out charging) && percent == 55 && !charging, "Battery Status discharging");
+      Check(LogitechBattery.TryUnified(new byte[] { 0x11, 1, 5, 0x1B, 0, 2, 0, 0 }, out percent, out charging) && percent == 20, "Unified level without percentage");
     }
 
     static void Updates() {
@@ -189,7 +278,7 @@ namespace Volti.Tests {
       keys.UnionWith(new[] { "Ready", "Monitor offline", "Bluetooth detection failed", "Disconnected", "Waiting for reading", "No response",
         "Access denied", "Empty", "Low", "Medium", "Full", "Overview", "Settings", "Themes", "Default order", "Lowest battery first", "Name",
         "General", "Language", "Devices", "About", "Start with Windows", "Listed in Windows Startup apps.", "Battery notifications",
-        "Low and critical alerts for receivers that support them.", "Test battery notification", "Detect devices",
+        "Alerts for each device, with its own limits.", "Single tray icon", "One icon with the lowest battery level instead of one per device.", "Test battery notification", "Detect devices",
         "Search USB receivers, Bluetooth and Razer Synapse now.", "Tray icons", "Choose which icons stay next to the clock.", "Updates",
         "Stable releases are verified with SHA-256 before installing.", "No battery readings yet",
         "Connect a supported receiver or Bluetooth device, then select Detect devices.", "The monitor is not running, so readings are paused.",

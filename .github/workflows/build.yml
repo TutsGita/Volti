@@ -1,0 +1,51 @@
+# Builds Volti on Windows with the .NET Framework compiler, runs the checks and uploads the portable ZIP.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        shell: pwsh
+        run: ./scripts/test.ps1
+      - name: Build
+        shell: pwsh
+        run: ./scripts/build.ps1 -OutputPath build/Volti
+      - name: Portable ZIP
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path src/Shared/AppInfo.cs -Pattern 'AssemblyInformationalVersion\("([^"]+)"\)').Matches[0].Groups[1].Value
+          foreach ($exe in 'Volti.exe', 'Volti.UI.exe') {
+            $built = (Get-Item "build/Volti/$exe").VersionInfo.ProductVersion
+            if ($built -ne $version) { throw "$exe reports $built, expected $version" }
+          }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path build/Volti/* -DestinationPath "dist/Volti-$version-portable.zip" -Force
+          (Get-FileHash "dist/Volti-$version-portable.zip" -Algorithm SHA256).Hash.ToLower() + "  Volti-$version-portable.zip" |
+            Set-Content dist/SHA256SUMS.txt -Encoding ASCII
+          "VERSION=$version" >> $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Volti-${{ env.VERSION }}-portable
+          path: |
+            dist/Volti-${{ env.VERSION }}-portable.zip
+            dist/SHA256SUMS.txt
+
+  mono:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Mono
+        run: sudo apt-get update && sudo apt-get install -y mono-devel
+      - name: Compile and test with C# 5
+        run: sh scripts/check.sh

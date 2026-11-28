@@ -24,6 +24,9 @@ namespace Volti {
     readonly List<ToolStripMenuItem> deviceItems = new List<ToolStripMenuItem>();
     readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>(StringComparer.Ordinal);
     readonly NotifyIcon applicationIcon;
+    Icon lowestImage;
+    string lowestState;
+    DeviceView lowest;
     readonly bool customPreview = !AppInfo.HasSwitch("--no-tray-preview");
     DateTime lastOpen;
 
@@ -45,7 +48,7 @@ namespace Volti {
       exitItem.Click += (s, e) => exit();
       menu.Items.AddRange(new ToolStripItem[] { deviceSeparator, openItem, taskbarItem, exitItem });
       applicationIcon = new NotifyIcon { Icon = appIcon, Text = AppInfo.Name, ContextMenuStrip = menu };
-      Wire(applicationIcon, null);
+      Wire(applicationIcon, () => lowest);
       ApplyLanguage();
       ApplyTheme();
     }
@@ -66,6 +69,7 @@ namespace Volti {
       menu.BackColor = Theme.Surface;
       menu.ForeColor = Theme.Ink;
       foreach (var entry in entries.Values) entry.State = null; // Recolour on the next update.
+      lowestState = null;
     }
 
     static bool ShowsInTray(DeviceView device) { return device.Slot >= 0 ? device.HasPercent : !device.Unavailable; }
@@ -73,6 +77,7 @@ namespace Volti {
     internal void Update(IList<DeviceView> devices) {
       var present = new HashSet<string>();
       bool anyVisible = false;
+      bool lowestOnly = Settings.TrayLowestOnly;
       foreach (var device in devices) {
         if (!ShowsInTray(device)) continue;
         present.Add(device.Id);
@@ -94,7 +99,7 @@ namespace Volti {
           entry.Image = next;
           entry.State = state;
         }
-        entry.Icon.Visible = Settings.IsTrayVisible(device.Id);
+        entry.Icon.Visible = !lowestOnly && Settings.IsTrayVisible(device.Id);
         anyVisible |= entry.Icon.Visible;
       }
       foreach (string id in new List<string>(entries.Keys)) {
@@ -105,8 +110,70 @@ namespace Volti {
         if (entry.Image != null) entry.Image.Dispose();
         entries.Remove(id);
       }
+      UpdateLowest(lowestOnly ? Lowest(devices) : null, devices);
       applicationIcon.Visible = !anyVisible;
       UpdateMenu(devices);
+    }
+
+    // The device with the lowest percentage among those allowed in the tray.
+    internal static DeviceView Lowest(IList<DeviceView> devices) {
+      DeviceView result = null;
+      foreach (var device in devices)
+        if (device.HasPercent && Settings.IsTrayVisible(device.Id) && (result == null || device.Percent < result.Percent)) result = device;
+      return result;
+    }
+
+    // In single-icon mode the Volti icon becomes the lowest level, drawn as a number.
+    void UpdateLowest(DeviceView device, IList<DeviceView> devices) {
+      if (hovered == applicationIcon && (device == null) != (lowest == null)) ClearPreview();
+      lowest = device;
+      string state = device == null ? null : device.Percent + "|" + device.Charging + "|" + Theme.Current.Name;
+      if (state != lowestState) {
+        Icon next = device == null ? null : CreateLevelIcon(device.Percent, device.Charging);
+        applicationIcon.Icon = next ?? appIcon;
+        if (lowestImage != null) lowestImage.Dispose();
+        lowestImage = next;
+        lowestState = state;
+      }
+      if (device == null) { applicationIcon.Text = AppInfo.Name; return; }
+      if (customPreview) { applicationIcon.Text = ""; return; }
+      var parts = new List<string>();
+      foreach (var item in devices) if (item.HasPercent) parts.Add(item.DisplayName + " " + item.Percent + "%");
+      string text = string.Join(" · ", parts);
+      applicationIcon.Text = text.Length > 63 ? text.Substring(0, 62) + "…" : text;
+    }
+
+    static Icon CreateLevelIcon(int percent, bool charging) {
+      using (var bitmap = DrawLevel(percent, charging)) {
+        IntPtr handle = bitmap.GetHicon();
+        try { using (var source = Icon.FromHandle(handle)) return (Icon)source.Clone(); }
+        finally { Win32.DestroyIcon(handle); }
+      }
+    }
+
+    // The single tray icon: the lowest percentage as a number over a level bar.
+    internal static Bitmap DrawLevel(int percent, bool charging) {
+      Color color = Theme.Battery(percent);
+      var bitmap = new Bitmap(32, 32, PixelFormat.Format32bppArgb);
+      {
+        using (var g = Graphics.FromImage(bitmap)) {
+          g.Clear(Color.Transparent);
+          g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+          g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+          string text = percent.ToString(System.Globalization.CultureInfo.InvariantCulture);
+          float size = text.Length >= 3 ? 13f : 19f;
+          using (var font = new Font("Segoe UI", size, FontStyle.Bold, GraphicsUnit.Pixel))
+          using (var brush = new SolidBrush(color))
+          using (var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) {
+            g.DrawString(text, font, brush, new RectangleF(-2, -1, 36, 27), format);
+          }
+          // Level bar along the bottom edge; a bolt-coloured outline while charging.
+          using (var track = new SolidBrush(Color.FromArgb(90, color))) g.FillRectangle(track, 3, 26, 26, 4);
+          using (var fill = new SolidBrush(color)) g.FillRectangle(fill, 3, 26, Math.Max(1, 26 * percent / 100), 4);
+          if (charging) using (var pen = new Pen(color, 1.5f)) g.DrawRectangle(pen, 1, 24, 29, 7);
+        }
+      }
+      return bitmap;
     }
 
     void UpdateMenu(IList<DeviceView> devices) {
@@ -184,6 +251,7 @@ namespace Volti {
       foreach (var entry in entries.Values) { entry.Icon.Dispose(); if (entry.Image != null) entry.Image.Dispose(); }
       entries.Clear();
       applicationIcon.Dispose();
+      if (lowestImage != null) lowestImage.Dispose();
       menu.Dispose();
     }
   }

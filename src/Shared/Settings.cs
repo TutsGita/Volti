@@ -66,12 +66,22 @@ namespace Volti {
       if (alias.Length == 0) Delete("Alias" + DeviceKey(id)); else Write("Alias" + DeviceKey(id), alias);
     }
 
-    // Battery thresholds for the two receiver slots (0 = mouse, 1 = headset).
-    internal static void LoadLimits(int slot, out int low, out int critical) {
-      low = Math.Max(2, Clamp(ReadInt(slot + "Low", 20)));
-      critical = Math.Min(low - 1, Clamp(ReadInt(slot + "Critical", 5)));
+    // Battery thresholds per device. The two receiver slots keep their original value names
+    // ("0Low", "1Critical"...); every other device uses a hashed name.
+    static string LimitPrefix(string id) {
+      if (id == DeviceCatalog.MouseId) return "0";
+      if (id == DeviceCatalog.HeadsetId) return "1";
+      return "Limit" + DeviceKey(id);
     }
-    internal static void SaveLimit(int slot, string level, int value) { Write(slot + level, value); }
+    internal static void LoadLimits(string id, out int low, out int critical) {
+      string prefix = LimitPrefix(id);
+      low = Math.Max(2, Clamp(ReadInt(prefix + "Low", 20)));
+      critical = Math.Min(low - 1, Clamp(ReadInt(prefix + "Critical", 5)));
+    }
+    internal static void SaveLimit(string id, string level, int value) { Write(LimitPrefix(id) + level, value); }
+
+    // One tray icon with the lowest level instead of one icon per device.
+    internal static bool TrayLowestOnly { get { return ReadInt("TrayLowestOnly", 0) != 0; } set { Write("TrayLowestOnly", value ? 1 : 0); } }
     static int Clamp(int value) { return Math.Max(1, Math.Min(100, value)); }
 
     // Start with Windows, through the per-user Run key.

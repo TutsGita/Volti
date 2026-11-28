@@ -2,6 +2,11 @@
 
 ## 0.6.0
 
+- Battery alerts and low/critical limits now work for every device with a percentage, not only the two receivers. Alerts rearm while charging.
+- Optional single tray icon that shows the lowest battery level as a number.
+- Device cards show a 24-hour battery chart with a projection of when the battery runs out. Readings are kept for 7 days in `%LOCALAPPDATA%\Volti\battery-log.json`.
+- Experimental readers for Logitech HID++ 2.0 devices (Unifying, Bolt, Lightspeed, cable and Bluetooth) and Sony DualShock 4 / DualSense controllers.
+- GitHub Actions builds the Windows executables, runs the checks and publishes the portable ZIP as an artifact.
 - Rebuilt the panel: resizable window that remembers its position, fixed tabs, a summary of devices and the lowest level, sorting, and one card style for every device with options shown inline.
 - Device cards show the connection, last reading, remaining time or charging state, and support inline renaming with F2.
 - Settings are grouped into General, Language, Devices and About, with switches, a language picker, a manual update check and a shortcut to the Windows taskbar settings.

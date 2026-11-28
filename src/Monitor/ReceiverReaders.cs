@@ -9,6 +9,7 @@ namespace Volti {
   interface IReadingSink {
     void SetSlot(int slot, string value);
     void SetReceiver(string path, string name, int percent);
+    void SetReceiver(string path, string name, int percent, bool charging);
     void ReceiverPaths(string[] paths);
     void Note(string status);
   }
@@ -79,6 +80,14 @@ namespace Volti {
           StartReader(path, () => ReadSharedMouse(path, false));
         if (Has(path, JblQuantum650))
           StartReader(path, () => ReadJbl(path));
+        if (LogitechBattery.IsLogitech(path))
+          StartReader(path, () => ReadLogitech(path));
+        string sony = ReceiverReports.SonyModel(path);
+        if (sony != null) {
+          Func<byte[], uint, int> parse = sony.Contains("DualSense") ? (Func<byte[], uint, int>)ReceiverReports.DualSense : ReceiverReports.DualShock4;
+          // Controllers send hundreds of reports a second; one reading every few seconds is plenty.
+          StartReader(path, () => ReadPassive(path, sony, 0x0001, 0x0005, 0, parse, 5000));
+        }
       }
     }
 
@@ -112,12 +121,12 @@ namespace Volti {
     }
 
     // Receivers that only emit reports when the device or vendor software decides to.
-    void ReadPassive(string path, string name, int page, int usage, int length, Func<byte[], uint, int> parse) {
+    void ReadPassive(string path, string name, int page, int usage, int length, Func<byte[], uint, int> parse, uint pause = 0) {
       IntPtr handle = Open(path, Win32.GenericRead);
       if (handle == Win32.InvalidHandle) return;
       try {
         Win32.HidCaps caps;
-        if (!Win32.TryGetCaps(handle, out caps) || caps.InputLength < 2 || caps.InputLength > 512 ||
+        if (!Win32.TryGetCaps(handle, out caps) || caps.InputLength < 2 || caps.InputLength > 1024 ||
             caps.UsagePage != page || caps.Usage != usage || (length != 0 && caps.InputLength != length)) return;
         var report = new byte[caps.InputLength];
         int lastPercent = -1;
@@ -127,12 +136,15 @@ namespace Volti {
           int result = Win32.ReadWithTimeout(handle, report, out read, uint.MaxValue, stopEvent);
           if (result < 0) break;
           if (result == 0) continue;
-          int percent = parse(report, read);
+          int parsed = parse(report, read);
           string stamp = Battery.MinuteStamp(DateTime.UtcNow);
-          if (percent < 0 || (percent == lastPercent && stamp == lastStamp)) continue;
-          lastStamp = stamp;
-          lastPercent = percent;
-          sink.SetReceiver(path, name, percent);
+          if (parsed < 0) continue;
+          if (parsed != lastPercent || stamp != lastStamp) {
+            lastStamp = stamp;
+            lastPercent = parsed;
+            sink.SetReceiver(path, name, parsed & 0xFF, (parsed & ReceiverReports.ChargingFlag) != 0);
+          }
+          if (pause > 0 && Win32.WaitForSingleObject(stopEvent, pause) == 0) break;
         }
       } finally {
         Close(handle);
@@ -184,6 +196,47 @@ namespace Volti {
           sink.SetReceiver(path, null, 0);
           if (legacy) sink.SetSlot(0, Battery.Disconnected);
         }
+      }
+    }
+
+    // Logitech HID++ 2.0: asks every paired device for its battery every two minutes.
+    void ReadLogitech(string path) {
+      IntPtr handle = Open(path, Win32.GenericReadWrite);
+      if (handle == Win32.InvalidHandle) return;
+      var published = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+      try {
+        Win32.HidCaps caps;
+        if (!Win32.TryGetCaps(handle, out caps) || !LogitechBattery.IsLongCollection(caps)) return;
+        var reply = new byte[LogitechBattery.ReportLength];
+        Func<byte[], byte[]> transfer = request => {
+          uint count;
+          if (stopping || Win32.TransferWithTimeout(handle, request, out count, 500, true, stopEvent) != 1) return null;
+          DateTime deadline = DateTime.UtcNow.AddMilliseconds(700);
+          while (!stopping) {
+            double left = (deadline - DateTime.UtcNow).TotalMilliseconds;
+            if (left <= 0) return null;
+            int result = Win32.ReadWithTimeout(handle, reply, out count, (uint)Math.Max(1, left), stopEvent);
+            if (result <= 0) return null;
+            int match = LogitechBattery.Matches(request, reply, count);
+            if (match < 0) return null;
+            if (match > 0) return (byte[])reply.Clone();
+          }
+          return null;
+        };
+        while (!stopping) {
+          var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+          foreach (var reading in LogitechBattery.Query(transfer)) {
+            string id = path + "#hidpp" + reading.Index.ToString("X2") + "-" + reading.Kind;
+            seen.Add(id);
+            sink.SetReceiver(id, reading.Name, reading.Percent, reading.Charging);
+          }
+          foreach (string id in published) if (!seen.Contains(id)) sink.SetReceiver(id, null, 0);
+          published = seen;
+          if (Win32.WaitForSingleObject(stopEvent, 2 * 60 * 1000) == 0) break;
+        }
+      } finally {
+        Close(handle);
+        foreach (string id in published) sink.SetReceiver(id, null, 0);
       }
     }
 

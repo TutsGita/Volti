@@ -10,6 +10,10 @@ namespace Volti {
   static class DeviceArt {
     internal static DeviceKind Kind(string id,string name){
       if(id.StartsWith("xinput:",StringComparison.OrdinalIgnoreCase))return DeviceKind.Controller;
+      // Logitech readings carry the HID++ device type in the identifier.
+      if(Has(id,@"#hidpp\w+-mouse$"))return DeviceKind.Mouse;
+      if(Has(id,@"#hidpp\w+-keyboard$"))return DeviceKind.Keyboard;
+      if(Has(id,@"#hidpp\w+-headset$"))return DeviceKind.Headset;
       if(Has(name,@"\b(keyboard|teclado|keychron|huntsman|blackwidow)\b"))return DeviceKind.Keyboard;
       if(Has(name,@"\b(earbuds?|earphones?|airpods?|buds\w*)\b"))return DeviceKind.Earbuds;
       if(Has(name,@"\b(headphones?|headset|fone|stinger|quantum|cloud)\b"))return DeviceKind.Headset;

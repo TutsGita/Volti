@@ -86,6 +86,7 @@ namespace Volti {
     internal DemoConnection() : base(true) {
       online = !AppInfo.HasSwitch("--demo-offline");
       Build();
+      HistoryChart.Source = device => device.HasPercent ? BatteryLog.Demo(device.Id, device.Percent, device.Charging) : new LogPoint[0];
     }
     internal override bool Online { get { return online; } }
     internal override bool IsDemo { get { return true; } }
