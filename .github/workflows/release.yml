@@ -1,10 +1,16 @@
-# Publishes a GitHub release when a version tag (v1.2.3) is pushed: installer, portable ZIP,
-# source ZIP and SHA256SUMS.txt, built on Windows. Notes come from docs/release-<version>.md.
+# Publishes a GitHub release when a version tag (v1.2.3) is pushed, or when run by hand with a
+# version (the tag is then created on the commit being built): installer, portable ZIP, source ZIP
+# and SHA256SUMS.txt, built on Windows. Notes come from docs/release-<version>.md.
 name: Release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, for example 0.6.0
+        required: true
 
 permissions:
   contents: write
@@ -17,7 +23,7 @@ jobs:
       - name: Check version
         shell: pwsh
         run: |
-          $version = '${{ github.ref_name }}'.TrimStart('v')
+          $version = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.version }}' } else { '${{ github.ref_name }}'.TrimStart('v') }
           $code = (Select-String -Path src/Shared/AppInfo.cs -Pattern 'AssemblyInformationalVersion\("([^"]+)"\)').Matches[0].Groups[1].Value
           if ($code -ne $version) { throw "Tag $version does not match AppInfo.cs $code" }
           if (!(Test-Path "docs/release-$version.md")) { throw "docs/release-$version.md is missing" }
@@ -34,5 +40,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $dist = "dist/release/$env:VERSION"
-          gh release create "${{ github.ref_name }}" --title "Volti $env:VERSION" --notes-file "docs/release-$env:VERSION.md" --verify-tag `
+          gh release create "v$env:VERSION" --target "${{ github.sha }}" --title "Volti $env:VERSION" --notes-file "docs/release-$env:VERSION.md" `
             "$dist/Volti-$env:VERSION-Setup.exe" "$dist/Volti-$env:VERSION-portable.zip" "$dist/Volti-$env:VERSION-source.zip" "$dist/SHA256SUMS.txt"
