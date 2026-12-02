@@ -14,6 +14,12 @@ namespace Volti {
     }
     static Color Hex(string value) { return ColorTranslator.FromHtml(value); }
     internal bool IsLight { get { return Surface.GetBrightness() > 0.6f; } }
+
+    // Red at 0 %, yellow at 50 % and green at 100 %, in this palette's colours.
+    internal Color Battery(int percent) {
+      int p = Math.Max(0, Math.Min(100, percent));
+      return p < 50 ? Theme.Mix(Low, Medium, p / 50f) : Theme.Mix(Medium, High, (p - 50) / 50f);
+    }
   }
 
   // The active palette. Both processes read it; the panel also changes it.
@@ -61,10 +67,7 @@ namespace Volti {
     internal static Color OnAccent { get { return Accent.GetBrightness() > 0.55f ? Color.FromArgb(24, 24, 28) : Color.White; } }
 
     // Red at 0 %, yellow at 50 % and green at 100 %, in the current theme's colours.
-    internal static Color Battery(int percent) {
-      int p = Math.Max(0, Math.Min(100, percent));
-      return p < 50 ? Mix(Current.Low, Current.Medium, p / 50f) : Mix(Current.Medium, Current.High, (p - 50) / 50f);
-    }
+    internal static Color Battery(int percent) { return Current.Battery(percent); }
 
     internal static Color Mix(Color a, Color b, float t) {
       return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));

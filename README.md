@@ -13,12 +13,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/preview-panel.png" alt="Painel do Volti: aparelhos, gráfico de bateria, configurações e temas" width="100%">
+  <img src="docs/preview-panel.png" alt="Painel do Volti 1.0: aparelhos como barras de vida, gráfico de bateria, configurações e temas" width="100%">
 </p>
 
 ## Recursos
 
 - 🔋 **Tudo num lugar só**: mouse, headset, fones Bluetooth, controles e periféricos Razer, Logitech e HyperX.
+- 🎮 **Barras de vida**: cada aparelho é um quadro que se enche até o nível da bateria; o mais fraco fica em destaque, carregando brilha e o crítico pulsa.
 - 🔔 **Aviso de bateria baixa** com limites próprios para cada aparelho.
 - 📈 **Gráfico das últimas 24 horas** e previsão de quando a bateria vai acabar.
 - 🖱️ **Bandeja do Windows**: um ícone por aparelho, ou um único ícone com a menor bateria.

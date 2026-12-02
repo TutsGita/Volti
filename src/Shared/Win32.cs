@@ -28,6 +28,17 @@ namespace Volti {
     [DllImport("kernel32.dll", SetLastError=true)] internal static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
     [DllImport("kernel32.dll", SetLastError=true)] internal static extern bool GetOverlappedResult(IntPtr file, IntPtr overlapped, out uint read, bool wait);
     [DllImport("kernel32.dll")] internal static extern bool CloseHandle(IntPtr handle);
+    [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] static extern bool SystemParametersInfo(uint action, uint param, [MarshalAs(UnmanagedType.Bool)] out bool value, uint winIni);
+
+    // False when "Animation effects" is off in Windows accessibility settings.
+    internal static bool AnimationsEnabled {
+      get {
+        bool on;
+        try { if (SystemParametersInfo(0x1042, 0, out on, 0)) return on; } // SPI_GETCLIENTAREAANIMATION
+        catch (EntryPointNotFoundException) {}
+        return true;
+      }
+    }
     [DllImport("kernel32.dll", SetLastError=true)] static extern bool DeviceIoControl(IntPtr file, uint code, IntPtr input, uint inputSize, IntPtr output, uint outputSize, out uint bytes, IntPtr overlapped);
     [DllImport("hid.dll")] internal static extern bool HidD_GetPreparsedData(IntPtr file, out IntPtr data);
     [DllImport("hid.dll")] internal static extern bool HidD_FreePreparsedData(IntPtr data);

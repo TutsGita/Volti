@@ -22,6 +22,13 @@ namespace Volti {
       public override Color ToolStripBorder { get { return Theme.Surface; } }
     }
     internal MenuRenderer() : base(new Colors()) { RoundedEdges = true; }
+    // Selected items get an inset rounded highlight instead of a full-width block.
+    protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e) {
+      if (!e.Item.Selected || !e.Item.Enabled) return;
+      e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+      var r = new Rectangle(Dpi.S(4), 1, e.Item.Width - Dpi.S(8), e.Item.Height - 2);
+      e.Graphics.FillRoundedRectangle(Theme.Hover, r, Dpi.S(5));
+    }
     protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) {
       // Disabled device lines stay readable instead of using the system grey.
       e.TextColor = e.Item.Enabled ? Theme.Ink : Theme.Muted;

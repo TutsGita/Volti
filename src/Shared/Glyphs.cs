@@ -4,7 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 
 namespace Volti {
-  enum Glyph { None, Gear, Refresh, Pencil, Close, Minimize, Overview, Palette, Learning, Radio, Bluetooth, Cable, Bolt, Chevron, Sort, Info, Bell }
+  enum Glyph { None, Gear, Refresh, Pencil, Close, Minimize, Overview, Palette, Learning, Radio, Bluetooth, Cable, Bolt, Chevron, Sort, Info, Bell, Plus, Alert }
 
   // Outline icons on a 24-unit grid.
   static class Glyphs {
@@ -35,6 +35,11 @@ namespace Volti {
           g.DrawLine(pen, 14, 6, 18, 10);
           break;
         case Glyph.Minimize: g.DrawLine(pen, 6, 12, 18, 12); break;
+        case Glyph.Plus: g.DrawLine(pen, 6, 12, 18, 12); g.DrawLine(pen, 12, 6, 12, 18); break;
+        case Glyph.Alert:
+          g.DrawPolygon(pen, new[] { new PointF(12, 3.5f), new PointF(21.5f, 20), new PointF(2.5f, 20) });
+          g.DrawLine(pen, 12, 9.5f, 12, 14); g.DrawLine(pen, 12, 17, 12, 17.1f);
+          break;
         case Glyph.Close: g.DrawLine(pen, 7, 7, 17, 17); g.DrawLine(pen, 17, 7, 7, 17); break;
         case Glyph.Overview:
           for (int i = 0; i < 4; i++) g.DrawRoundedRectangle(pen, 4 + i % 2 * 9, 4 + i / 2 * 9, 6, 6, 2);

@@ -100,6 +100,7 @@ namespace Volti {
         Devices = string.Join("\n", new[] {
           new DeviceReading("BTHENUM\\DEMO-BUDS", "Galaxy Buds2 Pro", "82", now + "|-1").Encode(),
           new DeviceReading("synapse4:DEMO", "Razer Basilisk V3 Pro", "41", now + "|1260").Encode(),
+          new DeviceReading("logitech:DEMO#hidpp20-keyboard", "Logitech G915 TKL", "4", now + "|38").Encode(),
           new DeviceReading("xinput:1", "Controller 1", "Medium", now).Encode(),
           new DeviceReading("receiver:HYPERX-STINGER-0951-16DA", "HyperX Cloud Stinger Wireless (PS4)", "-1", "").Encode()
         })

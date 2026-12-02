@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0
+
+- New look built around raid frames: every device row fills up to its battery level in the theme's level colour and ends in a bright edge that steps around the text. Name, details and level sit on top.
+- The lowest device is outlined in its level colour and named in the page summary.
+- State no longer depends on colour alone: charging frames show a bolt and a slow sweep, critical frames an alert icon and a pulsing outline, unavailable readings a dashed outline, and XInput levels their four steps.
+- Animations stop when Windows "Animation effects" is off, when the panel is minimised or hidden, and when nothing is charging or critical.
+- The tray preview and the low battery notice use the same frame.
+- Settings rows are grouped like Windows 11 Settings, and descriptions wrap instead of being cut off.
+- Theme tiles preview three frames in their own palette. Tray menu items get a rounded highlight. Semibold Segoe UI for headings and levels.
+- `scripts/screenshots.ps1` saves the panel (`--demo --capture <folder>`), tray preview and notice as PNG files.
+
 ## 0.6.0
 
 - Battery alerts and low/critical limits now work for every device with a percentage, not only the two receivers. Alerts rearm while charging.

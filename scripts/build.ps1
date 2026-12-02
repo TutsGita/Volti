@@ -14,6 +14,6 @@ if($LASTEXITCODE -ne 0){throw 'Monitor compilation failed.'}
 if($LASTEXITCODE -ne 0){throw 'Panel compilation failed.'}
 Copy-Item (Join-Path $root 'assets') $output -Recurse -Force
 New-Item -ItemType Directory -Force (Join-Path $output 'docs') | Out-Null
-Copy-Item (Join-Path $root 'docs/banner.png'),(Join-Path $root 'docs/preview-panel.png'),(Join-Path $root 'docs/release-0.6.0.md') (Join-Path $output 'docs') -Force
+Copy-Item (Join-Path $root 'docs/banner.png'),(Join-Path $root 'docs/preview-panel.png'),(Join-Path $root 'docs/release-1.0.0.md') (Join-Path $output 'docs') -Force
 Copy-Item (Join-Path $root 'LICENSE'),(Join-Path $root 'THIRD_PARTY_NOTICES.md'),(Join-Path $root 'README.md'),(Join-Path $root 'CHANGELOG.md') $output -Force
 Write-Output "Built $output/Volti.exe and $output/Volti.UI.exe"

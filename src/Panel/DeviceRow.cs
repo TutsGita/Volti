@@ -7,15 +7,12 @@ using System.Windows.Forms;
 namespace Volti {
   // One device card: icon, name, level, battery bar and details. Clicking it reveals its options.
   sealed class DeviceRow : Control {
-    internal static readonly int CollapsedHeight = Dpi.S(82);
+    internal static readonly int CollapsedHeight = Dpi.S(60);
     internal DeviceView Device { get; private set; }
     internal bool Expanded { get; private set; }
     internal event EventHandler LayoutChanged;
     internal event EventHandler PreferencesChanged;
 
-    readonly Font nameFont = new Font("Segoe UI", 10.5f, FontStyle.Bold);
-    readonly Font levelFont = new Font("Segoe UI", 15f, FontStyle.Bold);
-    readonly Font detailFont = new Font("Segoe UI", 9f);
     readonly Panel options = new Panel { Visible = false };
     readonly Toggle trayToggle;
     readonly Label trayLabel;
@@ -73,8 +70,8 @@ namespace Volti {
         critical.SetRange(1, lowLimit - 1, criticalLimit);
       };
       refresh();
-      low.Committed += value => { Settings.SaveLimit(id, "Low", value); refresh(); Changed(); };
-      critical.Committed += value => { Settings.SaveLimit(id, "Critical", value); refresh(); Changed(); };
+      low.Committed += value => { Settings.SaveLimit(id, "Low", value); refresh(); Reload(); Changed(); };
+      critical.Committed += value => { Settings.SaveLimit(id, "Critical", value); refresh(); Reload(); Changed(); };
       options.Controls.AddRange(new Control[] { lowLabel, criticalLabel, low, critical });
     }
 
@@ -91,7 +88,7 @@ namespace Volti {
       AccessibleDescription = Detail();
       ArrangeOptions();
       if (Expanded && chart != null) chart.Display(device);
-      Invalidate();
+      Reload();
     }
 
     string Detail() {
@@ -110,11 +107,11 @@ namespace Volti {
       if (Expanded && chart != null) chart.Display(Device);
       ArrangeOptions();
       if (LayoutChanged != null) LayoutChanged(this, EventArgs.Empty);
-      Invalidate();
+      Reload();
     }
 
     void ArrangeOptions() {
-      int pad = Dpi.S(16), y = Dpi.S(4), width = Math.Max(Dpi.S(200), Width - pad * 2);
+      int pad = Dpi.S(16), y = Dpi.S(10), width = Math.Max(Dpi.S(200), Width - pad * 2);
       if (chart != null) {
         chart.SetBounds(0, y + Dpi.S(6), width, HistoryChart.ChartHeight);
         y += HistoryChart.ChartHeight + Dpi.S(14);
@@ -142,11 +139,11 @@ namespace Volti {
     protected override void OnResize(EventArgs e) { base.OnResize(e); if (trayToggle != null) ArrangeOptions(); }
 
     internal void BeginRename() {
-      nameEditor.Font = nameFont;
+      nameEditor.Font = RaidFrame.NameFont;
       nameEditor.BackColor = Theme.Raised;
       nameEditor.ForeColor = Theme.Ink;
       nameEditor.Text = displayName;
-      nameEditor.SetBounds(Dpi.S(66), Dpi.S(10), Math.Max(Dpi.S(120), Width - Dpi.S(66) - Dpi.S(130)), Dpi.S(26));
+      nameEditor.SetBounds(Dpi.S(50), Dpi.S(8), Math.Max(Dpi.S(120), Width - Dpi.S(50) - Dpi.S(150)), Dpi.S(24));
       nameEditor.Visible = true;
       nameEditor.Focus();
       nameEditor.SelectAll();
@@ -200,73 +197,46 @@ namespace Volti {
       else if (e.KeyCode == Keys.F2) { BeginRename(); e.Handled = true; }
     }
 
-    Color Tint { get { return Device.HasPercent ? Theme.Battery(Device.Percent) : Theme.Accent; } }
+    // Set by the page: the lowest device, and the animation phases for charging and critical frames.
+    internal bool Lowest;
+    internal float Pulse = 1f, Glint = -1f;
+    FrameModel model;
+
+    internal FrameModel Model {
+      get { return model ?? (model = FrameModel.From(Device, Detail(), Lowest)); }
+    }
+    internal void Reload() { model = null; Invalidate(); }
 
     protected override void OnPaint(PaintEventArgs e) {
       var g = e.Graphics;
-      g.SmoothingMode = SmoothingMode.AntiAlias;
-      Color back = Parent == null ? Theme.Surface : Parent.BackColor;
-      g.Clear(back);
-      var card = new Rectangle(0, 0, Width - 1, Height - 1);
-      float radius = Dpi.S(14f);
-      g.FillRoundedRectangle(Theme.Card, card, radius);
-      g.DrawRoundedRectangle(Focused && ShowFocusCues ? Theme.Accent : hover ? Theme.Mix(Theme.Card, Theme.Ink, 0.22f) : Theme.Line, card, radius, Focused && ShowFocusCues ? Dpi.S(2f) : 1f);
-
-      Color tint = Tint;
-      int pad = Dpi.S(14);
-      var iconBox = new Rectangle(pad, pad, Dpi.S(42), Dpi.S(42));
-      g.FillRoundedRectangle(Theme.Mix(Theme.Card, tint, 0.18f), iconBox, Dpi.S(12));
-      DeviceArt.Draw(g, Device.Kind, tint, Rectangle.Inflate(iconBox, -Dpi.S(9), -Dpi.S(9)));
-
-      // Level on the right, with a bolt while charging.
-      string level = Device.DisplayLevel;
-      Font font = Device.HasPercent || Device.Unavailable ? levelFont : nameFont;
-      int levelWidth = TextRenderer.MeasureText(g, level, font).Width;
-      var levelBounds = new Rectangle(Width - pad - levelWidth, Dpi.S(8), levelWidth, Dpi.S(34));
-      TextRenderer.DrawText(g, level, font, levelBounds, Device.HasPercent ? tint : Theme.Muted,
-        TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-      int right = levelBounds.Left - Dpi.S(6);
-      if (Device.Charging) {
-        Glyphs.Draw(g, Glyph.Bolt, new Rectangle(right - Dpi.S(18), Dpi.S(16), Dpi.S(18), Dpi.S(18)), tint);
-        right -= Dpi.S(22);
+      g.Clear(Parent == null ? Theme.Surface : Parent.BackColor);
+      var m = Model;
+      var look = new FrameLook { Hover = hover && !Expanded, Focus = Focused && ShowFocusCues, Chevron = true, Expanded = Expanded, Pulse = Pulse, Glint = Glint };
+      var whole = new Rectangle(0, 0, Width, Height);
+      if (Expanded) {
+        // The options hang under the frame on the same card.
+        using (var shape = GraphicsExtensions.RoundedPath(new RectangleF(0, 0, Width - 1, Height - 1), RaidFrame.Radius, true, true))
+        using (var b = new SolidBrush(Theme.Card)) g.FillPath(b, shape);
       }
-
-      // Name and the pencil that appears on hover.
-      int textLeft = iconBox.Right + Dpi.S(12);
-      int nameMax = Math.Max(Dpi.S(40), right - textLeft - Dpi.S(30));
-      int nameWidth = Math.Min(nameMax, TextRenderer.MeasureText(g, displayName, nameFont).Width);
-      TextRenderer.DrawText(g, displayName, nameFont, new Rectangle(textLeft, Dpi.S(12), nameWidth, Dpi.S(24)), Theme.Ink,
-        TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-      pencilBounds = new Rectangle(textLeft + nameWidth + Dpi.S(4), Dpi.S(12), Dpi.S(24), Dpi.S(24));
-      if (hover || Focused) {
-        if (pencilHover) g.FillRoundedRectangle(Theme.Mix(Theme.Card, Theme.Ink, 0.12f), pencilBounds, Dpi.S(6));
-        Glyphs.Draw(g, Glyph.Pencil, Rectangle.Inflate(pencilBounds, -Dpi.S(5), -Dpi.S(5)), pencilHover ? Theme.Ink : Theme.Muted);
-      } else pencilBounds = Rectangle.Empty;
-
-      // Details: connection, last reading time and the remaining-time estimate.
-      int detailTop = Dpi.S(37);
-      Glyph transport = Device.Learning && !Device.Charging ? Glyph.Learning : Glyphs.For(Device.Transport);
-      Glyphs.Draw(g, transport, new Rectangle(textLeft, detailTop + Dpi.S(2), Dpi.S(15), Dpi.S(15)), Theme.Muted);
-      TextRenderer.DrawText(g, Detail(), detailFont, new Rectangle(textLeft + Dpi.S(20), detailTop, Width - textLeft - Dpi.S(20) - pad - Dpi.S(22), Dpi.S(20)),
-        Theme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-      var chevron = new Rectangle(Width - pad - Dpi.S(16), detailTop + Dpi.S(2), Dpi.S(16), Dpi.S(16));
-      Glyphs.Draw(g, Glyph.Chevron, chevron, Theme.Muted, Expanded ? 180 : 0);
-
-      // Battery bar.
-      var track = new Rectangle(textLeft, Dpi.S(64), Width - textLeft - pad, Dpi.S(6));
-      if (Device.HasPercent) {
-        g.FillRoundedRectangle(Theme.Line, track, track.Height);
-        if (Device.Percent > 0) {
-          var fill = new Rectangle(track.X, track.Y, Math.Max(track.Height, track.Width * Device.Percent / 100), track.Height);
-          g.FillRoundedRectangle(tint, fill, track.Height);
-        }
-      }
+      RaidFrame.PaintBody(g, new Rectangle(0, 0, Width, CollapsedHeight), m, Theme.Current, Theme.Accent, look, !Expanded);
       if (Expanded)
-        using (var pen = new Pen(Theme.Line)) g.DrawLine(pen, pad, CollapsedHeight - 1, Width - pad, CollapsedHeight - 1);
+        using (var pen = new Pen(Theme.Line)) g.DrawLine(pen, 0, CollapsedHeight, Width, CollapsedHeight);
+      RaidFrame.PaintOutline(g, whole, m, Theme.Current, Theme.Accent, look);
+
+      // The pencil appears beside the name on hover.
+      pencilBounds = Rectangle.Empty;
+      if ((hover || Focused) && !nameEditor.Visible) {
+        int nameLeft = Dpi.S(14) + Dpi.S(24) + Dpi.S(12);
+        int nameWidth = TextRenderer.MeasureText(g, m.Name, RaidFrame.NameFont).Width;
+        int levelSpace = Dpi.S(150);
+        int x = Math.Min(nameLeft + nameWidth, Width - levelSpace);
+        pencilBounds = new Rectangle(x, Dpi.S(9), Dpi.S(22), Dpi.S(22));
+        if (pencilHover) g.FillRoundedRectangle(Theme.Mix(Theme.Card, Theme.Ink, 0.14f), pencilBounds, Dpi.S(5));
+        Glyphs.Draw(g, Glyph.Pencil, Rectangle.Inflate(pencilBounds, -Dpi.S(5), -Dpi.S(5)), pencilHover ? Theme.Ink : Theme.Muted);
+      }
     }
 
     protected override void Dispose(bool disposing) {
-      if (disposing) { nameFont.Dispose(); levelFont.Dispose(); detailFont.Dispose(); }
       base.Dispose(disposing);
     }
   }

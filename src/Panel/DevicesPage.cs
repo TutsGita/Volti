@@ -18,9 +18,11 @@ namespace Volti {
     readonly Label emptyTitle = new Label { TextAlign = ContentAlignment.MiddleCenter };
     readonly Label emptyText = new Label { TextAlign = ContentAlignment.TopCenter };
     readonly FlatButton emptyAction;
-    readonly Font titleFont = new Font("Segoe UI", 15f, FontStyle.Bold);
-    readonly Font emptyFont = new Font("Segoe UI", 11f, FontStyle.Bold);
+    readonly Font titleFont = UiFont.Semibold(16f);
+    readonly Font emptyFont = UiFont.Semibold(11.5f);
     readonly Timer spinner = new Timer { Interval = 40 };
+    readonly Timer motion = new Timer { Interval = 33 };
+    readonly DateTime motionStart = DateTime.UtcNow;
     List<DeviceView> devices = new List<DeviceView>();
     bool online;
     DateTime scanDeadline;
@@ -48,7 +50,37 @@ namespace Volti {
         sortMenu.Items.Add(item);
       }
       spinner.Tick += (s, e) => Spin();
+      motion.Tick += (s, e) => Animate();
     }
+
+    // Charging frames get a slow sweep, critical ones a pulsing outline. Off when Windows animations are off.
+    // Screenshots freeze the frames so every capture is the same.
+    internal bool Frozen;
+
+    internal void UpdateMotion() {
+      bool wanted = !Frozen && Visible && Win32.AnimationsEnabled && rows.Values.Any(r => r.Model.Charging || r.Model.Critical);
+      var form = FindForm();
+      if (form != null && form.WindowState == FormWindowState.Minimized) wanted = false;
+      if (wanted == motion.Enabled) return;
+      motion.Enabled = wanted;
+      if (!wanted) foreach (var row in rows.Values) { row.Pulse = 1f; row.Glint = -1f; row.Invalidate(); }
+    }
+
+    void Animate() {
+      var form = FindForm();
+      if (form != null && form.WindowState == FormWindowState.Minimized) { UpdateMotion(); return; }
+      double t = (DateTime.UtcNow - motionStart).TotalSeconds;
+      float pulse = (float)(0.5 + 0.5 * Math.Cos(t * 2 * Math.PI / 1.6));
+      double cycle = t % 2.8, sweep = 1.2;
+      float glint = cycle < sweep ? (float)(1 - Math.Pow(1 - cycle / sweep, 3)) : -1f;
+      foreach (var row in rows.Values) {
+        var m = row.Model;
+        if (m.Critical) { row.Pulse = pulse; row.Invalidate(new Rectangle(0, 0, row.Width, row.Height)); }
+        if (m.Charging && (glint >= 0 || row.Glint >= 0)) { row.Glint = glint; row.Invalidate(new Rectangle(0, 0, row.Width, DeviceRow.CollapsedHeight)); }
+      }
+    }
+
+    protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); UpdateMotion(); }
 
     void ShowSortMenu() {
       sortMenu.Renderer = new MenuRenderer();
@@ -72,6 +104,11 @@ namespace Volti {
       } else detect.GlyphAngle = emptyAction.GlyphAngle = (detect.GlyphAngle + 24) % 360;
       detect.Invalidate();
       emptyAction.Invalidate();
+    }
+
+    internal void ExpandFirst() {
+      var first = Ordered().FirstOrDefault(d => rows[d.Id].Device.HasAlerts);
+      if (first != null && !rows[first.Id].Expanded) rows[first.Id].ToggleOptions();
     }
 
     internal bool Scanning { get { return spinner.Enabled; } }
@@ -101,14 +138,27 @@ namespace Volti {
         rows.Remove(id);
       }
       UpdateSummary();
+      MarkLowest();
       Arrange();
+      UpdateMotion();
+    }
+
+    // The lowest device leads the party: its frame is outlined in its level colour.
+    void MarkLowest() {
+      var measured = devices.Where(d => d.HasPercent && !d.Unavailable).ToList();
+      string lowest = measured.Count < 2 ? null : measured.OrderBy(d => d.Percent).First().Id;
+      foreach (var pair in rows) {
+        bool value = pair.Key == lowest;
+        if (pair.Value.Lowest != value) { pair.Value.Lowest = value; }
+        pair.Value.Reload();
+      }
     }
 
     void UpdateSummary() {
       if (!online) { summary.Text = L.T("Monitor offline"); return; }
       string count = devices.Count == 1 ? L.T("1 device") : L.F("{0} devices", devices.Count);
-      var levels = devices.Where(d => d.HasPercent).Select(d => d.Percent).ToList();
-      summary.Text = levels.Count == 0 ? count : count + "  ·  " + L.F("lowest {0}%", levels.Min());
+      var lowest = devices.Where(d => d.HasPercent && !d.Unavailable).OrderBy(d => d.Percent).FirstOrDefault();
+      summary.Text = lowest == null || devices.Count < 2 ? count : count + "  ·  " + L.F("{0} is lowest at {1}%", lowest.DisplayName, lowest.Percent);
     }
 
     IEnumerable<DeviceView> Ordered() {
@@ -151,7 +201,7 @@ namespace Volti {
       foreach (var device in Ordered()) {
         var row = rows[device.Id];
         row.SetBounds(Dpi.S(6), y, rowWidth, row.Height);
-        y += row.Height + Dpi.S(10);
+        y += row.Height + Dpi.S(6);
       }
       list.ContentHeight = y;
     }
@@ -165,7 +215,7 @@ namespace Volti {
     }
 
     protected override void Dispose(bool disposing) {
-      if (disposing) { spinner.Dispose(); sortMenu.Dispose(); titleFont.Dispose(); emptyFont.Dispose(); }
+      if (disposing) { spinner.Dispose(); motion.Dispose(); sortMenu.Dispose(); titleFont.Dispose(); emptyFont.Dispose(); }
       base.Dispose(disposing);
     }
   }

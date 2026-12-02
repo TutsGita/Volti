@@ -25,7 +25,22 @@ namespace Volti {
       bridge.Start();
       window.Show();
       window.Activate();
-      if (connection.IsDemo) return;
+      if (connection.IsDemo) {
+        var args = Environment.GetCommandLineArgs();
+        int at = Array.IndexOf(args, "--capture");
+        if (at > 0 && at + 1 < args.Length) {
+          // Wait for the message loop, then save and close.
+          var once = new Timer { Interval = 300 };
+          once.Tick += (s, e) => {
+            once.Dispose();
+            try { window.SaveScreenshots(args[at + 1]); }
+            catch (Exception ex) { Console.Error.WriteLine(ex.Message); Environment.Exit(1); }
+            finally { window.Close(); }
+          };
+          once.Start();
+        }
+        return;
+      }
       Settings.MarkPanelOpened();
       CheckForUpdate(false);
     }

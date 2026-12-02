@@ -9,12 +9,12 @@ namespace Volti {
   // A theme preview: its four colours, the battery gradient and the name.
   sealed class ThemeTile : ThemedControl {
     internal readonly ThemeInfo Info;
-    readonly Font nameFont = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+    readonly Font nameFont = UiFont.Semibold(9.75f);
     internal ThemeTile(ThemeInfo info) {
       Info = info;
       AccessibleName = L.T(info.Label);
       AccessibleRole = AccessibleRole.RadioButton;
-      Size = Dpi.S(128, 86);
+      Size = Dpi.S(128, 96);
     }
     internal bool Selected { get { return Theme.Current == Info; } }
     protected override void OnPaint(PaintEventArgs e) {
@@ -22,22 +22,14 @@ namespace Volti {
       g.SmoothingMode = SmoothingMode.AntiAlias;
       g.Clear(ParentBack);
       var card = new Rectangle(1, 1, Width - 3, Height - 3);
-      float radius = Dpi.S(14f);
+      float radius = Dpi.S(9f);
       g.FillRoundedRectangle(Info.Surface, card, radius);
-      var swatchArea = new Rectangle(card.X + Dpi.S(10), card.Y + Dpi.S(10), card.Width - Dpi.S(20), Dpi.S(30));
-      g.FillRoundedRectangle(Info.Card, swatchArea, Dpi.S(10));
-      int d = Dpi.S(16), x = swatchArea.X + Dpi.S(8);
-      foreach (var color in new[] { Info.Accent, Info.Ink }) {
-        using (var b = new SolidBrush(color)) g.FillEllipse(b, x, swatchArea.Y + (swatchArea.Height - d) / 2, d, d);
-        x += d + Dpi.S(6);
-      }
-      var gradient = new Rectangle(x + Dpi.S(4), swatchArea.Y + swatchArea.Height / 2 - Dpi.S(3), swatchArea.Right - x - Dpi.S(14), Dpi.S(6));
-      if (gradient.Width > 4)
-        using (var brush = new LinearGradientBrush(gradient, Info.Low, Info.High, 0f)) {
-          var blend = new ColorBlend { Colors = new[] { Info.Low, Info.Medium, Info.High }, Positions = new[] { 0f, 0.5f, 1f } };
-          brush.InterpolationColors = blend;
-          g.FillRoundedRectangle(brush, gradient.X, gradient.Y, gradient.Width, gradient.Height, gradient.Height);
-        }
+      // A miniature party in this palette: three frames at different levels.
+      var roster = new Rectangle(card.X + Dpi.S(10), card.Y + Dpi.S(10), card.Width - Dpi.S(20), Dpi.S(44));
+      int frame = (roster.Height - Dpi.S(8)) / 3;
+      int[] levels = { 86, 47, 14 };
+      for (int i = 0; i < levels.Length; i++)
+        RaidFrame.PaintMini(g, new Rectangle(roster.X, roster.Y + i * (frame + Dpi.S(4)), roster.Width, frame), levels[i], Info);
       TextRenderer.DrawText(g, L.T(Info.Label), nameFont, new Rectangle(card.X + Dpi.S(12), card.Bottom - Dpi.S(36), card.Width - Dpi.S(34), Dpi.S(30)),
         Info.Ink, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
       Color outline = Selected ? Theme.Accent : Hover ? Theme.Mix(ParentBack, Theme.Ink, 0.35f) : Theme.Mix(ParentBack, Theme.Ink, 0.12f);
@@ -84,7 +76,7 @@ namespace Volti {
         tiles[i].SetBounds(Dpi.S(6) + (i % columns) * (tileWidth + gap), Dpi.S(8) + (i / columns) * (tiles[i].Height + gap), tileWidth, tiles[i].Height);
       }
       int rows = (tiles.Count + columns - 1) / columns;
-      scroll.ContentHeight = Dpi.S(16) + rows * (Dpi.S(86) + gap);
+      scroll.ContentHeight = Dpi.S(16) + rows * (Dpi.S(96) + gap);
     }
 
     internal void ApplyTheme() {
