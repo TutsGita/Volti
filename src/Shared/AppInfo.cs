@@ -3,8 +3,8 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("Volti")]
 [assembly: AssemblyProduct("Volti")]
-[assembly: AssemblyVersion("0.6.0.0")]
-[assembly: AssemblyInformationalVersion("0.6.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyInformationalVersion("1.0.0")]
 
 namespace Volti {
   // Values shared by the tray monitor (Volti.exe) and the panel (Volti.UI.exe).

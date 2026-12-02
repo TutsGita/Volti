@@ -49,7 +49,7 @@ namespace Volti {
       Glyph = glyph;
       Style = style;
       Height = Dpi.S(34);
-      tabFont = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+      tabFont = UiFont.Semibold(9.75f);
     }
 
     protected override void Dispose(bool disposing) { if (disposing) tabFont.Dispose(); base.Dispose(disposing); }
@@ -68,7 +68,7 @@ namespace Volti {
       g.SmoothingMode = SmoothingMode.AntiAlias;
       g.Clear(ParentBack);
       var bounds = new Rectangle(0, 0, Width - 1, Height - 1);
-      float radius = Dpi.S(10f);
+      float radius = Dpi.S(6f);
       Color back = Color.Empty, ink = Theme.Ink;
       switch (Style) {
         case ButtonStyle.Primary:
@@ -158,7 +158,7 @@ namespace Volti {
       AccessibleName = name;
       Size = Dpi.S(132, 34);
       decrease = new FlatButton("", Glyph.Minimize, ButtonStyle.Secondary) { AccessibleName = L.T("Decrease") };
-      increase = new FlatButton("+", Glyph.None, ButtonStyle.Secondary) { AccessibleName = L.T("Increase") };
+      increase = new FlatButton("", Glyph.Plus, ButtonStyle.Secondary) { AccessibleName = L.T("Increase") };
       input = new TextBox { BorderStyle = BorderStyle.None, TextAlign = HorizontalAlignment.Center, AccessibleName = name };
       decrease.SetBounds(0, 0, Dpi.S(34), Dpi.S(34));
       increase.SetBounds(Width - Dpi.S(34), 0, Dpi.S(34), Dpi.S(34));

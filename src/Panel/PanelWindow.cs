@@ -48,7 +48,7 @@ namespace Volti {
     readonly MonitorConnection connection;
     readonly Action checkUpdates;
     readonly Icon appIcon;
-    readonly Font titleFont = new Font("Segoe UI", 11f, FontStyle.Bold);
+    readonly Font titleFont = UiFont.Semibold(11f);
     readonly Font smallFont = new Font("Segoe UI", 8.5f);
     readonly List<IDisposable> resources = new List<IDisposable>();
     Panel titleBar, tabBar, content;
@@ -103,7 +103,8 @@ namespace Volti {
 
     protected override void OnFormClosing(FormClosingEventArgs e) {
       var b = WindowState == FormWindowState.Normal ? Bounds : base.RestoreBounds;
-      try { Settings.Write("PanelBounds", string.Join(",", new[] { b.X, b.Y, b.Width, b.Height }.Select(n => n.ToString(CultureInfo.InvariantCulture)))); }
+      // The demo never moves the real panel's saved place.
+      if (!connection.IsDemo) try { Settings.Write("PanelBounds", string.Join(",", new[] { b.X, b.Y, b.Width, b.Height }.Select(n => n.ToString(CultureInfo.InvariantCulture)))); }
       catch (Exception) {}
       base.OnFormClosing(e);
     }
@@ -224,6 +225,35 @@ namespace Volti {
       }
       if (connection.IsDemo) message += "  ·  demo";
       status.SetState(online, message);
+    }
+
+    // Demo only: saves every page as PNG (for the README and visual checks).
+    internal void SaveScreenshots(string folder) {
+      System.IO.Directory.CreateDirectory(folder);
+      Action<string> shot = name => {
+        Application.DoEvents();
+        using (var bitmap = new Bitmap(Width, Height)) {
+          DrawToBitmap(bitmap, new Rectangle(0, 0, Width, Height));
+          bitmap.Save(System.IO.Path.Combine(folder, name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+        }
+      };
+      devices.Frozen = true;
+      devices.UpdateMotion();
+      string original = Theme.Current.Name;
+      foreach (var name in new[] { original, "White", "Catppuccin Latte", "Nord", "Gruvbox" }) {
+        Theme.Apply(name); ApplyTheme(); ShowPage(Page.Devices);
+        shot("overview-" + name.ToLowerInvariant().Replace(' ', '-'));
+      }
+      Theme.Apply(original); ApplyTheme();
+      devices.ExpandFirst(); shot("overview-expanded");
+      ShowPage(Page.Settings); shot("settings");
+      ShowPage(Page.Themes); shot("themes");
+    }
+
+    // Minimising and restoring stop and restart the frame animation.
+    protected override void OnResize(EventArgs e) {
+      base.OnResize(e);
+      if (devices != null) devices.UpdateMotion();
     }
 
     protected override void OnPaint(PaintEventArgs e) {

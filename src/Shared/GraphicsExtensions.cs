@@ -14,6 +14,17 @@ namespace Volti {
       path.CloseFigure();
       return path;
     }
+    // Rounded rectangle whose top or bottom corners can stay square.
+    internal static GraphicsPath RoundedPath(RectangleF r, float radius, bool top, bool bottom) {
+      var path = new GraphicsPath();
+      float d = System.Math.Max(0.1f, System.Math.Min(radius * 2, System.Math.Min(r.Width, r.Height)));
+      if (top) { path.AddArc(r.X, r.Y, d, d, 180, 90); path.AddArc(r.Right - d, r.Y, d, d, 270, 90); }
+      else { path.AddLine(r.X, r.Y, r.Right, r.Y); }
+      if (bottom) { path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); path.AddArc(r.X, r.Bottom - d, d, d, 90, 90); }
+      else { path.AddLine(r.Right, r.Bottom, r.X, r.Bottom); }
+      path.CloseFigure();
+      return path;
+    }
     internal static void DrawRoundedRectangle(this Graphics g, Pen p, float x, float y, float w, float h, float r) {
       using (var path = RoundedPath(x, y, w, h, r)) g.DrawPath(p, path);
     }

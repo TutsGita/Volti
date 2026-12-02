@@ -3,15 +3,19 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace Volti {
-  // A setting with a title, an optional description and a control on the right.
+  // A setting with a title, an optional description and a control on the right. Rows of one section
+  // join into a single group with hairline separators, like Windows 11 Settings.
   sealed class SettingRow : Control {
     readonly string title, description;
     internal readonly Control Action;
-    readonly Font titleFont = new Font("Segoe UI", 10f, FontStyle.Bold);
+    internal bool First = true, Last = true;
+    readonly Font titleFont = UiFont.Semibold(10f);
     readonly Font detailFont = new Font("Segoe UI", 9f);
+    const TextFormatFlags Wrap = TextFormatFlags.Left | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl;
 
     internal SettingRow(string title, string description, Control action) {
       SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
@@ -24,7 +28,19 @@ namespace Volti {
         if (string.IsNullOrEmpty(action.AccessibleName)) action.AccessibleName = title;
         Controls.Add(action);
       }
-      Height = Dpi.S(this.description.Length > 0 ? 64 : 52);
+      Height = Dpi.S(56);
+    }
+
+    int TextWidth(int width) {
+      int actionWidth = Action == null ? 0 : (Action is FlatButton ? Math.Min(((FlatButton)Action).PreferredWidth, width / 2) : Action.Width) + Dpi.S(16);
+      return Math.Max(Dpi.S(80), width - Dpi.S(32) - actionWidth);
+    }
+
+    // Height that fits the title and the wrapped description at this width.
+    internal int HeightFor(int width) {
+      if (description.Length == 0) return Dpi.S(52);
+      int text = TextRenderer.MeasureText(description, detailFont, new Size(TextWidth(width), int.MaxValue), Wrap).Height;
+      return Math.Max(Dpi.S(60), Dpi.S(12) + Dpi.S(22) + text + Dpi.S(12));
     }
 
     protected override void OnResize(EventArgs e) {
@@ -39,17 +55,24 @@ namespace Volti {
       var g = e.Graphics;
       g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
       g.Clear(Parent == null || Parent.BackColor.A == 0 ? Theme.Surface : Parent.BackColor);
-      var card = new Rectangle(0, 0, Width - 1, Height - 1);
-      g.FillRoundedRectangle(Theme.Card, card, Dpi.S(12));
-      g.DrawRoundedRectangle(Theme.Line, card, Dpi.S(12));
-      int right = Action == null ? Width - Dpi.S(16) : Action.Left - Dpi.S(12);
+      var card = new RectangleF(0, 0, Width - 1, Height - (Last ? 1 : 0));
+      using (var path = GraphicsExtensions.RoundedPath(card, RaidFrame.Radius, First, Last)) {
+        using (var b = new SolidBrush(Theme.Card)) g.FillPath(b, path);
+        // Inside a group the top edge is the inset separator below, not the outline.
+        var state = g.Save();
+        if (!First) g.ExcludeClip(new Rectangle(0, 0, Width, 1));
+        using (var pen = new Pen(Theme.Line)) g.DrawPath(pen, path);
+        g.Restore(state);
+      }
+      if (!First) using (var pen = new Pen(Theme.Line)) g.DrawLine(pen, Dpi.S(16), 0, Width - Dpi.S(16), 0);
+      int textWidth = TextWidth(Width);
       const TextFormatFlags flags = TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
       if (description.Length == 0) {
-        TextRenderer.DrawText(g, title, titleFont, new Rectangle(Dpi.S(16), 0, right - Dpi.S(16), Height), Theme.Ink, flags);
+        TextRenderer.DrawText(g, title, titleFont, new Rectangle(Dpi.S(16), 0, textWidth, Height), Theme.Ink, flags);
         return;
       }
-      TextRenderer.DrawText(g, title, titleFont, new Rectangle(Dpi.S(16), Dpi.S(10), right - Dpi.S(16), Dpi.S(22)), Theme.Ink, flags);
-      TextRenderer.DrawText(g, description, detailFont, new Rectangle(Dpi.S(16), Dpi.S(32), right - Dpi.S(16), Dpi.S(22)), Theme.Muted, flags);
+      TextRenderer.DrawText(g, title, titleFont, new Rectangle(Dpi.S(16), Dpi.S(11), textWidth, Dpi.S(22)), Theme.Ink, flags);
+      TextRenderer.DrawText(g, description, detailFont, new Rectangle(Dpi.S(16), Dpi.S(34), textWidth, Height - Dpi.S(40)), Theme.Muted, Wrap);
     }
 
     protected override void Dispose(bool disposing) { if (disposing) { titleFont.Dispose(); detailFont.Dispose(); } base.Dispose(disposing); }
@@ -58,7 +81,7 @@ namespace Volti {
   sealed class SettingsPage : Control {
     readonly ScrollPanel scroll = new ScrollPanel();
     readonly List<Control> stack = new List<Control>();
-    readonly Font sectionFont = new Font("Segoe UI", 9f, FontStyle.Bold);
+    readonly Font sectionFont = UiFont.Semibold(10f);
     readonly Toggle startup, alerts, lowestOnly;
     readonly Dictionary<string, FlatButton> languages = new Dictionary<string, FlatButton>();
     internal event EventHandler PreferencesChanged, LanguageChanged, TestNotice, Detect, CheckUpdates;
@@ -129,8 +152,8 @@ namespace Volti {
     }
 
     void Section(string text) {
-      var label = new Label { Text = L.T(text).ToUpperInvariant(), Font = sectionFont, AutoEllipsis = true, Tag = "section", TextAlign = ContentAlignment.BottomLeft };
-      Add(label, Dpi.S(34));
+      var label = new Label { Text = L.T(text), Font = sectionFont, AutoEllipsis = true, Tag = "section", TextAlign = ContentAlignment.BottomLeft };
+      Add(label, Dpi.S(38));
     }
 
     void Row(string title, string description, Control action) {
@@ -148,10 +171,18 @@ namespace Volti {
     void Arrange() {
       scroll.SetBounds(Dpi.S(14), 0, ClientSize.Width - Dpi.S(14), ClientSize.Height);
       int width = Math.Max(Dpi.S(200), ClientSize.Width - Dpi.S(40)), y = Dpi.S(4);
-      foreach (var control in stack) {
-        bool section = Equals(control.Tag, "section");
+      for (int i = 0; i < stack.Count; i++) {
+        var control = stack[i];
+        var row = control as SettingRow;
+        // Buttons measure their text only once they have the page font.
+        foreach (var button in control.Controls.OfType<FlatButton>()) if (Equals(control.Tag, "flow")) button.Width = button.PreferredWidth;
+        if (row != null) {
+          row.First = i == 0 || !(stack[i - 1] is SettingRow);
+          row.Last = i == stack.Count - 1 || !(stack[i + 1] is SettingRow);
+          control.Height = row.HeightFor(width);
+        }
         control.SetBounds(Dpi.S(6), y, width, control.Height);
-        y += control.Height + (section ? Dpi.S(6) : Dpi.S(8));
+        y += control.Height + (row == null ? Dpi.S(4) : row.Last ? Dpi.S(12) : 0);
       }
       scroll.ContentHeight = y + Dpi.S(8);
     }
