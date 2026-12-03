@@ -91,7 +91,7 @@ namespace Volti {
         entry.Device = device;
         string label = device.DisplayName + ": " + device.DisplayLevel;
         entry.Icon.Text = customPreview ? "" : (label.Length > 63 ? label.Substring(0, 63) : label);
-        string state = device.Kind + "|" + device.Percent + "|" + Theme.Current.Name;
+        string state = device.Kind + "|" + device.Percent + "|" + device.Charging + "|" + Theme.Current.Name + "|" + Settings.TrayIconStyle;
         if (entry.State != state) {
           var next = CreateIcon(device);
           entry.Icon.Icon = next;
@@ -127,7 +127,7 @@ namespace Volti {
     void UpdateLowest(DeviceView device, IList<DeviceView> devices) {
       if (hovered == applicationIcon && (device == null) != (lowest == null)) ClearPreview();
       lowest = device;
-      string state = device == null ? null : device.Percent + "|" + device.Charging + "|" + Theme.Current.Name;
+      string state = device == null ? null : device.Percent + "|" + device.Charging + "|" + Theme.Current.Name + "|" + Settings.TrayIconStyle;
       if (state != lowestState) {
         Icon next = device == null ? null : CreateLevelIcon(device.Percent, device.Charging);
         applicationIcon.Icon = next ?? appIcon;
@@ -144,7 +144,8 @@ namespace Volti {
     }
 
     static Icon CreateLevelIcon(int percent, bool charging) {
-      using (var bitmap = DrawLevel(percent, charging)) {
+      string style = Settings.TrayIconStyle;
+      using (var bitmap = style == "number" ? DrawLevel(percent, charging) : DrawStyled(style, percent, charging, null)) {
         IntPtr handle = bitmap.GetHicon();
         try { using (var source = Icon.FromHandle(handle)) return (Icon)source.Clone(); }
         finally { Win32.DestroyIcon(handle); }
@@ -176,6 +177,49 @@ namespace Volti {
       return bitmap;
     }
 
+    // Ring: an arc filled to the level around the device art (or the number, for the single icon).
+    // Battery: a cell that fills up, with a bolt while charging.
+    internal static Bitmap DrawStyled(string style, int percent, bool charging, DeviceKind? kind) {
+      Color color = Theme.Battery(percent);
+      var bitmap = new Bitmap(32, 32, PixelFormat.Format32bppArgb);
+      using (var g = Graphics.FromImage(bitmap)) {
+        g.Clear(Color.Transparent);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        if (style == "battery") {
+          var body = new RectangleF(1.5f, 7.5f, 26f, 17f);
+          using (var pen = new Pen(color, 2.5f)) g.DrawRoundedRectangle(pen, body.X, body.Y, body.Width, body.Height, 4f);
+          using (var nub = new SolidBrush(color)) g.FillRectangle(nub, 28.5f, 12.5f, 3f, 7f);
+          float inner = body.Width - 6f;
+          using (var fill = new SolidBrush(color)) g.FillRectangle(fill, body.X + 3f, body.Y + 3f, Math.Max(2f, inner * Math.Min(100, percent) / 100f), body.Height - 6f);
+          if (charging) {
+            using (var halo = new Pen(Color.FromArgb(200, 20, 20, 24), 3f) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
+            using (var bolt = new System.Drawing.Drawing2D.GraphicsPath()) {
+              bolt.AddPolygon(new[] { new PointF(16.5f, 8f), new PointF(9.5f, 17f), new PointF(14.5f, 17f), new PointF(12.5f, 24.5f), new PointF(20f, 14.5f), new PointF(15f, 14.5f) });
+              g.DrawPath(halo, bolt);
+              using (var white = new SolidBrush(Color.White)) g.FillPath(white, bolt);
+            }
+          }
+          return bitmap;
+        }
+        // Ring.
+        var ring = new RectangleF(2.5f, 2.5f, 27f, 27f);
+        using (var track = new Pen(Color.FromArgb(80, color), 3.5f)) g.DrawEllipse(track, ring);
+        using (var arc = new Pen(color, 3.5f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
+          g.DrawArc(arc, ring, -90f, Math.Max(8f, 360f * Math.Min(100, percent) / 100f));
+        if (kind.HasValue) DeviceArt.Draw(g, kind.Value, color, new Rectangle(8, 8, 16, 16));
+        else {
+          string text = percent.ToString(System.Globalization.CultureInfo.InvariantCulture);
+          using (var font = new Font("Segoe UI", text.Length >= 3 ? 9f : 12f, FontStyle.Bold, GraphicsUnit.Pixel))
+          using (var brush = new SolidBrush(color))
+          using (var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            g.DrawString(text, font, brush, new RectangleF(0, 0.5f, 32, 32), format);
+        }
+        if (charging) using (var dot = new SolidBrush(color)) g.FillEllipse(dot, 24f, 0f, 8f, 8f);
+      }
+      return bitmap;
+    }
+
     void UpdateMenu(IList<DeviceView> devices) {
       foreach (var item in deviceItems) { menu.Items.Remove(item); item.Dispose(); }
       deviceItems.Clear();
@@ -195,13 +239,19 @@ namespace Volti {
       return applicationIcon;
     }
 
+    // A device's own icon, in the chosen style. Without a percentage only the device art can show.
     static Icon CreateIcon(DeviceView device) {
-      Color color = device.HasPercent ? Theme.Battery(device.Percent) : Color.FromArgb(130, 132, 143);
-      using (var bitmap = new Bitmap(32, 32, PixelFormat.Format32bppArgb)) {
-        using (var g = Graphics.FromImage(bitmap)) {
+      string style = Settings.TrayIconStyle;
+      Bitmap image;
+      if (!device.HasPercent) {
+        image = new Bitmap(32, 32, PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(image)) {
           g.Clear(Color.Transparent);
-          DeviceArt.Draw(g, device.Kind, color, new Rectangle(0, 0, 32, 32));
+          DeviceArt.Draw(g, device.Kind, Color.FromArgb(130, 132, 143), new Rectangle(0, 0, 32, 32));
         }
+      } else if (style == "number") image = DrawLevel(device.Percent, device.Charging);
+      else image = DrawStyled(style, device.Percent, device.Charging, device.Kind);
+      using (var bitmap = image) {
         IntPtr handle = bitmap.GetHicon();
         try { using (var source = Icon.FromHandle(handle)) return (Icon)source.Clone(); }
         finally { Win32.DestroyIcon(handle); }

@@ -24,8 +24,8 @@ One small, local, telemetry-free tray app that reads many vendor protocols direc
 
 - Two processes: `Volti.exe` (tray monitor, always running, starts with Windows) and `Volti.UI.exe` (the panel, opened on demand).
 - Tray: one icon per device or a single icon with the lowest level; hover preview; right-click menu listing every reading.
-- Battery alerts as themed toast-like notices with per-device low/critical limits.
-- Panel pages: Overview (device cards with 24 h chart and projection), Settings, Themes. `--demo` mode renders synthetic devices.
+- Battery alerts as themed toast-like notices with per-device low/critical limits; low notices wait during full-screen games and presentations.
+- Panel pages: Overview (devices in one of three layouts: mixer, tiles or board, plus the selected device's 24 h chart, projection and options), Settings, Appearance (layout and themes). First run asks for a layout. `--demo` mode renders synthetic devices.
 - Languages: Portuguese (Brazil), English, Simplified Chinese (`assets/lang/*.json`).
 
 ## Capabilities and Constraints
@@ -38,12 +38,12 @@ One small, local, telemetry-free tray app that reads many vendor protocols direc
 ## Brand Commitments
 
 - Name "Volti" and its existing icon (`assets/Volti.ico`, `assets/volti-icon.png`).
-- All 12 themes stay available (Dracula default, Black, White, Gruvbox, Nord, Frutiger Aero, Blackout, Rosé Pine, Catppuccin Macchiato, Catppuccin Latte, SynthWave 84, Tokyo Night). Confirmed by the user on 2026-12-02.
+- All 12 original themes stay available (Dracula default, Black, White, Gruvbox, Nord, Frutiger Aero, Blackout, Rosé Pine, Catppuccin Macchiato, Catppuccin Latte, SynthWave 84, Tokyo Night), plus the 1.1 packs: code editors, nature and neon (25 in all). Confirmed by the user on 2026-12-02.
 - Release notes and README in Portuguese (Brazil).
 
 ## Evidence on Hand
 
-- `docs/preview-panel.png`, `docs/banner.png` (1.0 raid-frame look; regenerate with `scripts/screenshots.ps1`).
+- `docs/preview-panel.png` (1.1 layouts; regenerate with `scripts/screenshots.ps1`), `docs/banner.png` (logo).
 - No testimonials, download counts or benchmarks: do not invent them.
 
 ## Product Principles

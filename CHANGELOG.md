@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0
+
+- Three Overview layouts, chosen on first run and changed in Appearance: Mixing desk (vertical 20-segment LED channels, peak light on the lowest), Game tiles (big number, status line and bar; critical tiles turn red) and Departure board (a table sorted by when each battery runs out, with status labels).
+- The selected device's details (24 h chart, tray toggle, alert limits, rename) sit under any layout. Arrow keys, Home and End move between devices.
+- Appearance replaces Themes: layout cards on top, themes filtered into dark and light, each tile drawn in the chosen layout.
+- Automatic theme: one dark and one light theme that follow Windows app mode, in the panel and the tray.
+- 13 new themes (25 in all): One Dark, Monokai, Solarized Dark and Light, GitHub Dark and Light, Everforest, Kanagawa, Ayu Mirage, Rosé Pine Dawn, Cyberpunk, Terminal Green and Outrun.
+- Tray icon style: ring (device art inside a level ring, the default), number or battery.
+- Quiet during games: low notices wait while a full-screen game, video or presentation runs (`SHQueryUserNotificationState`); critical notices still show, held ones appear afterwards if still relevant.
+- The tray preview is drawn in the chosen layout's style.
+- Settings regrouped into General, Alerts, Tray and About; the language is a menu.
+- `scripts/screenshots.ps1` captures the first-run chooser, every layout in four themes, the previews in each layout and a sheet of the tray icon styles.
+
 ## 1.0.0
 
 - New look built around raid frames: every device row fills up to its battery level in the theme's level colour and ends in a bright edge that steps around the text. Name, details and level sit on top.

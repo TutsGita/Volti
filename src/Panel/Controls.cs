@@ -147,6 +147,138 @@ namespace Volti {
     }
   }
 
+  // A row of mutually exclusive options. Arrow keys move the choice; the selected option is filled with the accent.
+  sealed class Segmented : ThemedControl {
+    readonly string[] labels;
+    readonly Font font = new Font("Segoe UI", 9f);
+    int selected;
+    internal event EventHandler SelectedChanged;
+
+    internal Segmented(string name, string[] labels, int selected) {
+      this.labels = labels;
+      this.selected = selected;
+      AccessibleName = name;
+      AccessibleRole = AccessibleRole.PageTabList;
+      Height = Dpi.S(32);
+      Width = PreferredWidth;
+      UpdateDescription();
+    }
+
+    internal int Selected {
+      get { return selected; }
+      set {
+        int next = Math.Max(0, Math.Min(labels.Length - 1, value));
+        if (next == selected) return;
+        selected = next;
+        UpdateDescription();
+        Invalidate();
+        if (SelectedChanged != null) SelectedChanged(this, EventArgs.Empty);
+      }
+    }
+
+    void UpdateDescription() { AccessibleDescription = labels[selected]; }
+
+    int SegmentWidth(int i) { return TextRenderer.MeasureText(labels[i], font).Width + Dpi.S(22); }
+
+    internal int PreferredWidth {
+      get { int w = Dpi.S(6); for (int i = 0; i < labels.Length; i++) w += SegmentWidth(i); return w; }
+    }
+
+    Rectangle Segment(int i) {
+      int x = Dpi.S(3);
+      for (int k = 0; k < i; k++) x += SegmentWidth(k);
+      return new Rectangle(x, Dpi.S(3), SegmentWidth(i), Height - Dpi.S(7));
+    }
+
+    protected override void OnMouseClick(MouseEventArgs e) {
+      base.OnMouseClick(e);
+      for (int i = 0; i < labels.Length; i++) if (Segment(i).Contains(e.Location)) { Selected = i; return; }
+    }
+    protected override void OnClick(EventArgs e) { if (!(e is MouseEventArgs)) Selected = (selected + 1) % labels.Length; base.OnClick(e); }
+    protected override bool IsInputKey(Keys keyData) { return keyData == Keys.Left || keyData == Keys.Right || base.IsInputKey(keyData); }
+    protected override void OnKeyDown(KeyEventArgs e) {
+      if (e.KeyCode == Keys.Left) { Selected = selected - 1; e.Handled = true; return; }
+      if (e.KeyCode == Keys.Right) { Selected = selected + 1; e.Handled = true; return; }
+      base.OnKeyDown(e);
+    }
+
+    protected override void OnPaint(PaintEventArgs e) {
+      var g = e.Graphics;
+      g.SmoothingMode = SmoothingMode.AntiAlias;
+      g.Clear(ParentBack);
+      var track = new Rectangle(0, 0, Width - 1, Height - 1);
+      g.FillRoundedRectangle(Theme.Mix(ParentBack, Theme.Ink, Hover ? 0.10f : 0.07f), track, Dpi.S(6));
+      for (int i = 0; i < labels.Length; i++) {
+        var r = Segment(i);
+        bool on = i == selected;
+        if (on) g.FillRoundedRectangle(Theme.Accent, r, Dpi.S(4));
+        TextRenderer.DrawText(g, labels[i], font, r, on ? Theme.OnAccent : Theme.Ink,
+          TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+      }
+      PaintFocus(g, Rectangle.Inflate(track, -1, -1), Dpi.S(6));
+    }
+
+    protected override void Dispose(bool disposing) { if (disposing) font.Dispose(); base.Dispose(disposing); }
+  }
+
+  // One layout to choose: its schematic in the current palette, the name and, when there is room, a description.
+  sealed class LayoutCard : ThemedControl {
+    internal readonly string View;
+    internal bool Compact, Selected;
+    readonly Font titleFont = UiFont.Semibold(10f);
+    readonly Font textFont = new Font("Segoe UI", 8.75f);
+
+    internal LayoutCard(string layout) {
+      View = layout;
+      AccessibleName = Layouts.Title(layout);
+      AccessibleDescription = Layouts.Description(layout);
+      AccessibleRole = AccessibleRole.RadioButton;
+    }
+
+    internal int HeightFor(int width) {
+      if (Compact) return Dpi.S(28) + (width - Dpi.S(16)) * 5 / 8 + Dpi.S(8);
+      return Dpi.S(108);
+    }
+
+    protected override void OnPaint(PaintEventArgs e) {
+      var g = e.Graphics;
+      g.SmoothingMode = SmoothingMode.AntiAlias;
+      g.Clear(ParentBack);
+      var card = new Rectangle(1, 1, Width - 3, Height - 3);
+      float radius = Dpi.S(8f);
+      g.FillRoundedRectangle(Hover && !Selected ? Theme.Mix(Theme.Card, Theme.Ink, 0.04f) : Theme.Card, card, radius);
+      const TextFormatFlags line = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+      if (Compact) {
+        int pad = Dpi.S(8);
+        var thumb = new Rectangle(card.X + pad, card.Y + pad, card.Width - pad * 2, card.Height - pad * 2 - Dpi.S(26));
+        DeviceLook.PaintThumbnail(g, thumb, View, Theme.Current);
+        TextRenderer.DrawText(g, Layouts.Title(View), titleFont, new Rectangle(thumb.X + Dpi.S(2), thumb.Bottom + Dpi.S(4), thumb.Width - Dpi.S(4), Dpi.S(22)), Theme.Ink, line);
+      } else {
+        int pad = Dpi.S(12);
+        int h = card.Height - pad * 2;
+        var thumb = new Rectangle(card.X + pad, card.Y + pad, h * 8 / 5, h);
+        DeviceLook.PaintThumbnail(g, thumb, View, Theme.Current);
+        int x = thumb.Right + Dpi.S(14), w = card.Right - pad - x - Dpi.S(26);
+        TextRenderer.DrawText(g, Layouts.Title(View), titleFont, new Rectangle(x, card.Y + pad, w, Dpi.S(22)), Theme.Ink, line);
+        TextRenderer.DrawText(g, Layouts.Description(View), textFont, new Rectangle(x, card.Y + pad + Dpi.S(24), w + Dpi.S(20), h - Dpi.S(24)), Theme.Muted,
+          TextFormatFlags.Left | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl | TextFormatFlags.EndEllipsis);
+      }
+      Color outline = Selected ? Theme.Accent : Hover ? Theme.Mix(ParentBack, Theme.Ink, 0.35f) : Theme.Line;
+      g.DrawRoundedRectangle(outline, card, radius, Selected || ShowFocus ? Dpi.S(2f) : 1f);
+      if (Selected) {
+        int size = Dpi.S(18);
+        var badge = Compact ? new Rectangle(card.Right - Dpi.S(14) - size, card.Y + Dpi.S(14), size, size)
+                            : new Rectangle(card.Right - Dpi.S(12) - size, card.Y + Dpi.S(12), size, size);
+        using (var b = new SolidBrush(Theme.Accent)) g.FillEllipse(b, badge);
+        using (var pen = new Pen(Theme.OnAccent, Dpi.S(2f)))
+          g.DrawLines(pen, new[] { new PointF(badge.X + badge.Width * 0.28f, badge.Y + badge.Height * 0.52f),
+            new PointF(badge.X + badge.Width * 0.44f, badge.Y + badge.Height * 0.68f), new PointF(badge.X + badge.Width * 0.74f, badge.Y + badge.Height * 0.34f) });
+      }
+    }
+
+    protected override void Dispose(bool disposing) { if (disposing) { titleFont.Dispose(); textFont.Dispose(); } base.Dispose(disposing); }
+  }
+
   // Percentage selector with − and + buttons in five-point steps and a typed value.
   sealed class Stepper : UserControl {
     readonly FlatButton decrease, increase;

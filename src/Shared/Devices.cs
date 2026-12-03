@@ -27,6 +27,21 @@ namespace Volti {
       if (minutes < 0) return "";
       return "≈ " + (minutes >= 60 ? (minutes / 60) + " h " : "") + (minutes % 60) + " min " + L.T("remaining");
     }
+
+    // "≈ 5 h 12 min", for places with no room for "remaining".
+    internal static string Left(int minutes) {
+      if (minutes < 0) return "";
+      if (minutes >= 600) return "≈ " + (minutes + 30) / 60 + " h";
+      return "≈ " + (minutes >= 60 ? (minutes / 60) + " h " : "") + (minutes % 60) + " min";
+    }
+
+    // "in 38 min", "in 5 h 12", or "tomorrow" when the battery should last past midnight.
+    internal static string Until(DateTime end, DateTime now) {
+      int minutes = (int)Math.Max(0, Math.Round((end - now).TotalMinutes));
+      if (end.Date > now.Date) return L.T(end.Date == now.Date.AddDays(1) ? "tomorrow" : "in a few days");
+      if (minutes < 60) return L.F("in {0} min", minutes);
+      return L.F("in {0} h {1}", minutes / 60, (minutes % 60).ToString("00", CultureInfo.InvariantCulture));
+    }
   }
 
   enum Transport { Usb, Bluetooth, Synapse, XInput }

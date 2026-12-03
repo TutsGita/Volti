@@ -56,7 +56,7 @@ namespace Volti {
       g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
       g.Clear(Parent == null || Parent.BackColor.A == 0 ? Theme.Surface : Parent.BackColor);
       var card = new RectangleF(0, 0, Width - 1, Height - (Last ? 1 : 0));
-      using (var path = GraphicsExtensions.RoundedPath(card, RaidFrame.Radius, First, Last)) {
+      using (var path = GraphicsExtensions.RoundedPath(card, Dpi.S(8f), First, Last)) {
         using (var b = new SolidBrush(Theme.Card)) g.FillPath(b, path);
         // Inside a group the top edge is the inset separator below, not the outline.
         var state = g.Save();
@@ -82,8 +82,8 @@ namespace Volti {
     readonly ScrollPanel scroll = new ScrollPanel();
     readonly List<Control> stack = new List<Control>();
     readonly Font sectionFont = UiFont.Semibold(10f);
-    readonly Toggle startup, alerts, lowestOnly;
-    readonly Dictionary<string, FlatButton> languages = new Dictionary<string, FlatButton>();
+    readonly Toggle startup, alerts, quiet, lowestOnly;
+    readonly ContextMenuStrip languageMenu = new ContextMenuStrip();
     internal event EventHandler PreferencesChanged, LanguageChanged, TestNotice, Detect, CheckUpdates;
 
     internal SettingsPage() {
@@ -94,38 +94,39 @@ namespace Volti {
       startup.Set(Settings.StartupEnabled);
       startup.CheckedChanged += (s, e) => SetStartup(startup.Checked);
       Row("Start with Windows", "Listed in Windows Startup apps.", startup);
+      string current = L.Languages.Where(l => l[0] == L.Language).Select(l => l[1]).FirstOrDefault() ?? L.Language;
+      var language = new FlatButton(current, Glyph.Chevron) { AccessibleName = L.T("Language") };
+      language.Click += (s, e) => ShowLanguageMenu(language);
+      Row("Language", null, language);
+      var detect = new FlatButton(L.T("Detect"), Glyph.Refresh);
+      detect.Click += (s, e) => Raise(Detect);
+      Row("Detect devices", "Search USB receivers, Bluetooth and Razer Synapse now.", detect);
+
+      Section("Alerts");
       alerts = new Toggle(L.T("Battery notifications"));
       alerts.Set(Settings.AlertsEnabled);
       alerts.CheckedChanged += (s, e) => { Settings.AlertsEnabled = alerts.Checked; Raise(PreferencesChanged); };
       Row("Battery notifications", "Alerts for each device, with its own limits.", alerts);
+      quiet = new Toggle(L.T("Quiet during games"));
+      quiet.Set(Settings.QuietInGames);
+      quiet.CheckedChanged += (s, e) => { Settings.QuietInGames = quiet.Checked; Raise(PreferencesChanged); };
+      Row("Quiet during games", "Hold low battery notices while a game, video or presentation fills the screen. Critical ones still show; the rest appear when you leave full screen.", quiet);
       var test = new FlatButton(L.T("Test"), Glyph.Bell);
       test.Click += (s, e) => Raise(TestNotice);
       Row("Test battery notification", null, test);
 
-      Section("Language");
-      var picker = new FlowLayoutPanel { AutoSize = false, WrapContents = true, Padding = Padding.Empty, Margin = Padding.Empty };
-      foreach (var language in L.Languages) {
-        string code = language[0];
-        var button = new FlatButton(language[1], Glyph.None, ButtonStyle.Subtle) { Selected = code == L.Language, Margin = new Padding(0, 0, Dpi.S(6), Dpi.S(6)) };
-        button.Width = button.PreferredWidth;
-        button.Click += (s, e) => { if (code == L.Language) return; L.SetLanguage(code); Raise(PreferencesChanged); Raise(LanguageChanged); };
-        languages[code] = button;
-        picker.Controls.Add(button);
-      }
-      picker.Tag = "flow";
-      Add(picker, Dpi.S(40));
-
-      Section("Devices");
-      var detect = new FlatButton(L.T("Detect"), Glyph.Refresh);
-      detect.Click += (s, e) => Raise(Detect);
-      Row("Detect devices", "Search USB receivers, Bluetooth and Razer Synapse now.", detect);
-      var taskbar = new FlatButton(L.T("Open"), Glyph.Gear);
-      taskbar.Click += (s, e) => OpenTaskbarSettings();
-      Row("Tray icons", "Choose which icons stay next to the clock.", taskbar);
+      Section("Tray");
       lowestOnly = new Toggle(L.T("Single tray icon"));
       lowestOnly.Set(Settings.TrayLowestOnly);
       lowestOnly.CheckedChanged += (s, e) => { Settings.TrayLowestOnly = lowestOnly.Checked; Raise(PreferencesChanged); };
       Row("Single tray icon", "One icon with the lowest battery level instead of one per device.", lowestOnly);
+      string[] styles = { "ring", "number", "battery" };
+      var style = new Segmented(L.T("Icon style"), new[] { L.T("Ring"), L.T("Number"), L.T("Battery") }, Math.Max(0, Array.IndexOf(styles, Settings.TrayIconStyle)));
+      style.SelectedChanged += (s, e) => { Settings.TrayIconStyle = styles[style.Selected]; Raise(PreferencesChanged); };
+      Row("Icon style", "How each tray icon shows the level.", style);
+      var taskbar = new FlatButton(L.T("Open"), Glyph.Gear);
+      taskbar.Click += (s, e) => OpenTaskbarSettings();
+      Row("Tray icons", "Choose which icons stay next to the clock.", taskbar);
 
       Section("About");
       var github = new FlatButton("GitHub", Glyph.Info, ButtonStyle.Subtle);
@@ -134,6 +135,24 @@ namespace Volti {
       var updates = new FlatButton(L.T("Check for updates"), Glyph.Refresh);
       updates.Click += (s, e) => Raise(CheckUpdates);
       Row("Updates", "Stable releases are verified with SHA-256 before installing.", updates);
+    }
+
+    void ShowLanguageMenu(Control anchor) {
+      languageMenu.Items.Clear();
+      languageMenu.Renderer = new MenuRenderer();
+      languageMenu.BackColor = Theme.Surface;
+      foreach (var language in L.Languages) {
+        string code = language[0];
+        var item = new ToolStripMenuItem(language[1]) { Checked = code == L.Language, ForeColor = Theme.Ink };
+        item.Click += (s, e) => {
+          if (code == L.Language) return;
+          L.SetLanguage(code);
+          Raise(PreferencesChanged);
+          Raise(LanguageChanged);
+        };
+        languageMenu.Items.Add(item);
+      }
+      languageMenu.Show(anchor, new Point(0, anchor.Height));
     }
 
     void Raise(EventHandler handler) { if (handler != null) handler(this, EventArgs.Empty); }
@@ -196,6 +215,6 @@ namespace Volti {
       Invalidate(true);
     }
 
-    protected override void Dispose(bool disposing) { if (disposing) sectionFont.Dispose(); base.Dispose(disposing); }
+    protected override void Dispose(bool disposing) { if (disposing) { sectionFont.Dispose(); languageMenu.Dispose(); } base.Dispose(disposing); }
   }
 }

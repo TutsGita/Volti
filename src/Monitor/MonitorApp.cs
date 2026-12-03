@@ -34,6 +34,8 @@ namespace Volti {
     string bluetoothRows = "", synapseRows = "", status = "Ready";
     PanelSnapshot snapshot = PanelSnapshot.Offline();
     BatteryNotice notice;
+    // A notice held back while a game or presentation has the screen: the device and its text.
+    readonly Dictionary<string, string> held = new Dictionary<string, string>();
     bool alertsEnabled, scanningBluetooth, scanningSynapse, reportScan, publishPending;
     DateTime nextReceiverScan, nextBluetoothScan, nextSynapseScan, hardwareChangedAt = DateTime.MaxValue;
 
@@ -48,6 +50,7 @@ namespace Volti {
       hyperX = new HyperXScanner(Post, SetReceiver);
       bridge.Tick += (s, e) => Sync();
       bridge.Start();
+      Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
       Publish();
       DetectBluetooth();
       DetectSynapse();
@@ -149,6 +152,31 @@ namespace Volti {
       }
       if (link.Preferences.WaitOne(0)) ReloadPreferences();
       if (link.Preview.WaitOne(0)) ShowNotice(false, 20, L.T("This is a low battery notification preview."));
+      if (held.Count > 0 && (!Settings.QuietInGames || !Win32.UserBusy)) ReleaseHeld();
+    }
+
+    // The automatic theme follows Windows light and dark mode.
+    void OnUserPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e) {
+      if (e.Category != Microsoft.Win32.UserPreferenceCategory.General || stopping) return;
+      Post(() => { if (Settings.ThemeAuto && Theme.Current.Name != Theme.SavedName) ReloadPreferences(); });
+    }
+
+    // Once the screen is free, shows the most urgent held notice whose device is still low and not charging.
+    void ReleaseHeld() {
+      var waiting = new Dictionary<string, string>(held);
+      held.Clear();
+      if (!alertsEnabled) return;
+      DeviceView worst = null;
+      foreach (var device in DeviceCatalog.From(snapshot)) {
+        if (!waiting.ContainsKey(device.Id) || !device.HasPercent || device.Charging) continue;
+        int low, critical;
+        Settings.LoadLimits(device.Id, out low, out critical);
+        if (device.Percent <= low && (worst == null || device.Percent < worst.Percent)) worst = device;
+      }
+      if (worst == null) return;
+      int lowLimit, criticalLimit;
+      Settings.LoadLimits(worst.Id, out lowLimit, out criticalLimit);
+      ShowNotice(worst.Percent <= criticalLimit, worst.Percent, waiting[worst.Id], worst.Id);
     }
 
     void ReloadPreferences() {
@@ -215,10 +243,17 @@ namespace Volti {
       }
       if (!alertsEnabled || worst == null) return;
       string advice = worstLevel == AlertLevel.Critical ? "" : Battery.Remaining(worst.RemainingMinutes);
-      ShowNotice(worstLevel == AlertLevel.Critical, worst.Percent, worst.DisplayName + "\n" + (advice.Length == 0 ? L.T("Connect the charger") : advice));
+      ShowNotice(worstLevel == AlertLevel.Critical, worst.Percent, worst.DisplayName + "\n" + (advice.Length == 0 ? L.T("Connect the charger") : advice), worst.Id);
     }
 
-    void ShowNotice(bool critical, int percent, string message) {
+    // Low notices wait while a full-screen game, video or presentation runs; critical ones always show.
+    void ShowNotice(bool critical, int percent, string message, string deviceId = null) {
+      if (!critical && deviceId != null && Settings.QuietInGames && Win32.UserBusy) {
+        held[deviceId] = message;
+        return;
+      }
+      // A device that reached critical needs no second, older notice later.
+      if (deviceId != null) held.Remove(deviceId);
       if (notice != null) notice.Dispose();
       notice = new BatteryNotice(Screen.FromPoint(Cursor.Position), percent + L.T("% remaining"), message,
         critical ? Theme.Current.Low : Theme.Current.Medium, percent);
@@ -235,6 +270,7 @@ namespace Volti {
 
     protected override void ExitThreadCore() {
       stopping = true;
+      Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
       bridge.Dispose();
       history.Save(true);
       log.Save(true);

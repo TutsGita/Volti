@@ -7,6 +7,7 @@ namespace Volti {
   // The card shown while the pointer rests on a device's tray icon.
   sealed class TrayPreview : Form {
     readonly FrameModel model;
+    readonly string layout = Settings.LayoutOrDefault;
 
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams {
@@ -22,12 +23,12 @@ namespace Volti {
       StartPosition = FormStartPosition.Manual;
       TopMost = true;
       BackColor = Theme.Surface;
-      ClientSize = Dpi.S(320, 64);
+      ClientSize = DeviceLook.PreviewSize(layout);
       Rectangle area = Screen.FromPoint(anchor).WorkingArea;
       int x = Math.Max(area.Left, Math.Min(area.Right - Width, anchor.X - Width / 2));
       int y = anchor.Y < area.Top ? area.Top + 8 : Math.Max(area.Top, Math.Min(area.Bottom - Height - 8, anchor.Y - Height - 14));
       Location = new Point(x, y);
-      using (var path = GraphicsExtensions.RoundedPath(new RectangleF(0, 0, Width, Height), RaidFrame.Radius + 1, true, true)) Region = new Region(path);
+      using (var path = GraphicsExtensions.RoundedPath(new RectangleF(0, 0, Width, Height), Dpi.S(8f) + 1, true, true)) Region = new Region(path);
     }
 
     // Connection and what the estimate says: "Bluetooth · 5 h 12 min remaining".
@@ -42,9 +43,7 @@ namespace Volti {
     protected override void OnPaint(PaintEventArgs e) {
       base.OnPaint(e);
       var bounds = new Rectangle(0, 0, ClientSize.Width, ClientSize.Height);
-      var look = new FrameLook { Glint = -1f, Pulse = 1f };
-      RaidFrame.PaintBody(e.Graphics, bounds, model, Theme.Current, Theme.Accent, look);
-      RaidFrame.PaintOutline(e.Graphics, bounds, model, Theme.Current, Theme.Accent, look);
+      DeviceLook.PaintPreview(e.Graphics, new Rectangle(0, 0, bounds.Width - 1, bounds.Height - 1), layout, model, Theme.Current, Theme.Accent);
     }
   }
 }

@@ -39,6 +39,17 @@ namespace Volti {
         return true;
       }
     }
+    // True while a full-screen game (Direct3D), a full-screen app or a presentation has the screen,
+    // the moments Windows itself holds notifications for.
+    [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
+    internal static bool UserBusy {
+      get {
+        int state;
+        try { if (SHQueryUserNotificationState(out state) == 0) return state == 2 || state == 3 || state == 4; }
+        catch (EntryPointNotFoundException) {} catch (DllNotFoundException) {}
+        return false;
+      }
+    }
     [DllImport("kernel32.dll", SetLastError=true)] static extern bool DeviceIoControl(IntPtr file, uint code, IntPtr input, uint inputSize, IntPtr output, uint outputSize, out uint bytes, IntPtr overlapped);
     [DllImport("hid.dll")] internal static extern bool HidD_GetPreparsedData(IntPtr file, out IntPtr data);
     [DllImport("hid.dll")] internal static extern bool HidD_FreePreparsedData(IntPtr data);

@@ -51,6 +51,37 @@ namespace Volti {
     internal static void MarkPanelOpened() { if (!PanelOpened) Write("PanelOpened", 1); }
     internal static string DeviceSort { get { return ReadString("DeviceSort", "default"); } set { Write("DeviceSort", value); } }
 
+    // Overview layout: "mixer", "tiles" or "board". Empty until the person picks one on first open.
+    // The demo keeps its layout choice in memory so it never changes the real setting.
+    internal static string SessionLayout;
+    internal static string Layout {
+      get { return SessionLayout ?? ReadString("Layout", ""); }
+      set { if (SessionLayout != null) SessionLayout = value ?? ""; else Write("Layout", value); }
+    }
+    internal static string LayoutOrDefault { get { string v = Layout; return v == "mixer" || v == "board" ? v : "tiles"; } }
+    // Tray icon drawing for levels: "number", "ring" or "battery".
+    internal static string TrayIconStyle { get { return ReadString("TrayIconStyle", "ring"); } set { Write("TrayIconStyle", value); } }
+    // Hold non-critical notices while a full-screen game, video or presentation runs.
+    internal static bool QuietInGames { get { return ReadInt("QuietInGames", 1) != 0; } set { Write("QuietInGames", value ? 1 : 0); } }
+    // Follow Windows light and dark mode with one theme for each.
+    internal static bool ThemeAuto { get { return ReadInt("ThemeAuto", 0) != 0; } set { Write("ThemeAuto", value ? 1 : 0); } }
+    internal static string ThemeDark { get { return ReadString("ThemeDark", "Dracula"); } set { Write("ThemeDark", value); } }
+    internal static string ThemeLight { get { return ReadString("ThemeLight", "White"); } set { Write("ThemeLight", value); } }
+
+    // True when Windows apps use light mode.
+    internal static bool WindowsLight {
+      get {
+        try {
+          using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+            return key != null && Convert.ToInt32(key.GetValue("AppsUseLightTheme", 0)) != 0;
+        } catch (SecurityException) { return false; }
+          catch (IOException) { return false; }
+          catch (UnauthorizedAccessException) { return false; }
+          catch (FormatException) { return false; }
+          catch (InvalidCastException) { return false; }
+      }
+    }
+
     // Per-device preferences are keyed by a hash so that identifiers with registry-hostile characters work.
     internal static string DeviceKey(string id) {
       using (var sha = SHA256.Create())

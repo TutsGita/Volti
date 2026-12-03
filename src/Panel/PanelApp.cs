@@ -15,6 +15,12 @@ namespace Volti {
     internal PanelApp(MonitorConnection connection) {
       this.connection = connection;
       L.Load();
+      // The demo keeps layout choices in memory; "--layout" picks one for captures.
+      if (connection.IsDemo) {
+        var demoArgs = Environment.GetCommandLineArgs();
+        int layoutAt = Array.IndexOf(demoArgs, "--layout");
+        Settings.SessionLayout = layoutAt > 0 && layoutAt + 1 < demoArgs.Length ? demoArgs[layoutAt + 1] : Settings.ReadString("Layout", "");
+      }
       Theme.Load();
       window = new PanelWindow(connection, appIcon, () => CheckForUpdate(true));
       window.PreferencesChanged += (s, e) => connection.PreferencesChanged();
