@@ -38,7 +38,23 @@ namespace Volti {
       new ThemeInfo("Catppuccin Macchiato", "Macchiato", "#24273A", "#363A4F", "#F5BDE6", "#CAD3F5", "#ED8796", "#EED49F", "#A6DA95"),
       new ThemeInfo("Catppuccin Latte", "Latte", "#EFF1F5", "#E6E9EF", "#8839EF", "#4C4F69", "#A6194A", "#865213", "#277143"),
       new ThemeInfo("SynthWave 84", "SynthWave 84", "#241B2F", "#38274B", "#FF7EDB", "#F4EDF9", "#FF6486", "#FFCC83", "#7AF0D8"),
-      new ThemeInfo("Tokyo Night", "Tokyo Night", "#1A1B26", "#24283B", "#BB9AF7", "#C0CAF5", "#F7768E", "#E0AF68", "#9ECE6A")
+      new ThemeInfo("Tokyo Night", "Tokyo Night", "#1A1B26", "#24283B", "#BB9AF7", "#C0CAF5", "#F7768E", "#E0AF68", "#9ECE6A"),
+      // Code editors.
+      new ThemeInfo("One Dark", "One Dark", "#282C34", "#3A3F4B", "#61AFEF", "#DCDFE4", "#E06C75", "#E5C07B", "#98C379"),
+      new ThemeInfo("Monokai", "Monokai", "#2D2A2E", "#403E41", "#AB9DF2", "#FCFCFA", "#FF6188", "#FFD866", "#A9DC76"),
+      new ThemeInfo("Solarized Dark", "Solarized Dark", "#002B36", "#073642", "#268BD2", "#EEE8D5", "#F0625E", "#D3A520", "#9DB82A"),
+      new ThemeInfo("Solarized Light", "Solarized Light", "#EEE8D5", "#FDF6E3", "#268BD2", "#073642", "#B4231F", "#7A5A00", "#4D6B00"),
+      new ThemeInfo("GitHub Dark", "GitHub Dark", "#0D1117", "#161B22", "#58A6FF", "#E6EDF3", "#FF7B72", "#E3B341", "#3FB950"),
+      new ThemeInfo("GitHub Light", "GitHub Light", "#F6F8FA", "#FFFFFF", "#0969DA", "#1F2328", "#CF222E", "#9A6700", "#1A7F37"),
+      // Nature.
+      new ThemeInfo("Everforest", "Everforest", "#2D353B", "#3D484D", "#83C092", "#D3C6AA", "#E67E80", "#DBBC7F", "#A7C080"),
+      new ThemeInfo("Kanagawa", "Kanagawa", "#1F1F28", "#2A2A37", "#7E9CD8", "#DCD7BA", "#E46876", "#E6C384", "#98BB6C"),
+      new ThemeInfo("Ayu Mirage", "Ayu Mirage", "#1F2430", "#2D3343", "#73D0FF", "#CCCAC2", "#F28779", "#FFD173", "#D5FF80"),
+      new ThemeInfo("Rosé Pine Dawn", "Rosé Pine Dawn", "#FAF4ED", "#FFFAF3", "#907AA9", "#575279", "#B4637A", "#A06B12", "#286983"),
+      // Neon.
+      new ThemeInfo("Cyberpunk", "Cyberpunk", "#0D0D17", "#1A1A2E", "#00F0FF", "#F2F2F2", "#FF2A6D", "#FCEE0A", "#39FF88"),
+      new ThemeInfo("Terminal Green", "Terminal Green", "#050A05", "#0E1A0F", "#33FF66", "#B6FFB8", "#FF5F56", "#E6E65C", "#33FF66"),
+      new ThemeInfo("Outrun", "Outrun", "#1A0B2E", "#2B1A4A", "#FF8C42", "#F5E9FF", "#FF3F81", "#FFC857", "#4DEEEA")
     };
 
     internal static ThemeInfo Current = All[0];
@@ -49,7 +65,12 @@ namespace Volti {
       return null;
     }
 
-    internal static void Load() { Apply(Settings.Theme); }
+    // The saved theme, or with automatic mode the dark or light choice that matches Windows.
+    internal static string SavedName {
+      get { return Settings.ThemeAuto ? (Settings.WindowsLight ? Settings.ThemeLight : Settings.ThemeDark) : Settings.Theme; }
+    }
+
+    internal static void Load() { Apply(SavedName); }
 
     internal static void Apply(string name) {
       Current = Find(name) ?? Find(DefaultName);

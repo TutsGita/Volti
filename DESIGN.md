@@ -1,71 +1,87 @@
 # Design
 
-Volti 1.0 "raid frames". A Windows 11 tray utility in Operate mode: precise and quiet, with one signature move.
+Volti 1.1 "three layouts". A Windows 11 tray utility in Operate mode: precise and quiet, with one signature move per layout.
 
 ## Thesis
 
-The device list is a party roster. Each device is a full-width health frame whose fill **is** the battery level, so the whole list reads at a glance, like party frames in a game. It replaces the generic rounded card with a thin progress bar under the text.
+The user picks how their devices read at a glance. The first time the panel opens, a chooser covers the pages and offers three layouts; Appearance changes it later. Each layout puts urgency first in its own way:
 
-## Palette
+- **Mixing desk** (`mixer`): every device is a channel strip with a vertical LED meter. The lowest one lights its peak LED.
+- **Game tiles** (`tiles`): a grid of tiles with a big number, like a console quick panel. A critical tile turns red.
+- **Departure board** (`board`): a timetable sorted by when each battery runs out, with the status as a label.
 
-The palette is the user's theme (`src/Shared/Theme.cs`, 12 themes, Dracula default). Each theme gives seven colours; everything else is derived with `Theme.Mix`:
+The selected device's detail (header, 24 h chart, tray toggle, alert limits, rename) sits under every layout, so the options are the same whatever the look.
+
+## Colors
+
+The palette is the user's theme (`src/Shared/Theme.cs`, 25 themes, Dracula default). Each theme gives seven colours; everything else is derived with `Theme.Mix`:
 
 | Role | Source |
 | --- | --- |
 | Window ground | `Surface` |
-| Frame, setting group, menu item hover | `Card` (hover: `Mix(Card, Ink, 0.04)`) |
-| Text | `Ink`; secondary text `Mix(Card, Ink, 0.72)` on frames, `Theme.Muted` on the ground |
-| Hairlines | `Theme.Line` = `Mix(Card, Ink, 0.14)`; frame outline `Mix(Card, Ink, 0.12)` |
+| Channel, tile, board card, setting group, menu hover | `Card` (hover/selected: `Mix(Card, Ink, 0.04)`) |
+| Text | `Ink`; secondary text `DeviceLook.Muted` = `Mix(Card, Ink, 0.66)` on cards, `Theme.Muted` on the ground |
+| Hairlines | `Theme.Line` = `Mix(Card, Ink, 0.14)`; card outline `Mix(Card, Ink, 0.10)` |
 | Level colour | `ThemeInfo.Battery(p)`: `Low` → `Medium` → `High` across 0-50-100 % |
-| Frame fill | `Mix(Card, level, 0.27)` dark themes, `0.22` light themes |
-| Accent | Selection, keyboard focus, primary button, toggles, tabs. Never a battery state. Black and White themes use the Windows accent. |
+| Unlit LED, empty bar | `Mix(Card, Ink, 0.09)` (0.10 on light themes) |
+| Critical tile and board row | `Mix(Card, Low, 0.20)` dark themes, `0.12` light |
+| Accent | Selection in choosers, keyboard focus, primary button, toggles, tabs, segmented control. Never a battery state. Black and White themes use the Windows accent. |
 
-## Type
+The automatic theme keeps a dark and a light theme (`ThemeDark`, `ThemeLight`) and follows `AppsUseLightTheme`; `Theme.SavedName` resolves which one is active.
+
+## Typography
 
 Segoe UI family only (ships with Windows). `UiFont.Semibold` uses Segoe UI Semibold, falling back to bold Segoe UI.
 
 | Use | Face | Size (pt) |
 | --- | --- | --- |
 | Page title | Semibold | 16 |
-| Frame level number | Semibold | 17 |
-| Frame name, approximate level ("Médio") | Semibold | 10.5 |
-| Setting title, section label | Semibold | 10 |
+| Tile number | Semibold | 20 |
+| Detail level | Semibold | 18 |
+| Channel number, board time and level | Semibold | 11 |
+| Detail name | Semibold | 11 |
+| Setting title, section label, layout card title | Semibold | 10 |
 | Tabs | Semibold | 9.75 |
+| Tile and board device name | Semibold | 9.5 |
 | Body, buttons | Regular | 9.5 |
-| Frame details | Regular | 8.75 |
+| Sub lines, channel names | Regular | 8.25 |
+| Board column titles | Semibold | 8.25 |
+| Status labels | Semibold | 7.75 |
 
-Section labels are sentence case, never upper case with tracking.
+Labels and section titles are sentence case, never upper case with tracking.
 
-## The raid frame (`src/Shared/RaidFrame.cs`)
+## Painters (`src/Shared/DeviceLook.cs`)
 
-- 60 px tall in the panel (64 in the tray preview), 7 px radius, 6 px gap between frames.
-- Columns shared by every frame: icon (24 px, in the level colour) at 14 px, name and details at 50 px, level number right-aligned before the chevron.
-- Fill from the left edge to the level, ending in a 2 px edge in the level colour. The edge steps around every text box it meets (`ExcludeText`), so it never crosses a letter.
-- States, each carried by shape as well as colour:
-  - **Lowest** (2+ devices with a percentage): 1.5 px outline in its level colour; named in the page summary.
-  - **Low** (≤ the device's low limit): level number in the level colour.
-  - **Critical** (≤ critical limit, not charging): alert glyph before the number, 2 px outline pulsing on a 1.6 s cosine.
-  - **Charging**: bolt glyph before the number, a light band sweeping across the fill (1.2 s ease-out every 2.8 s).
-  - **Unavailable**: no fill, muted icon and dash, dashed outline.
-  - **Approximate** (XInput): four dotted step marks; level shown as a word.
-  - **Keyboard focus**: 2 px accent outline, wins over every other outline.
-- Expanded frames keep the same card and hang their options (24 h chart, tray toggle, alert steppers, rename) under a hairline.
-- `PaintMini` draws a 12 px text-less frame for theme previews.
+Shared by the panel and the tray so the preview matches the panel. `FrameModel` (`src/Shared/FrameModel.cs`) carries what any layout shows: name, short name, level, connection, one-line status (`Sub`), when it runs out (`Ends`, `EndsIn`, `EndsAt`), `DeviceStatus` and the alert flags.
+
+- **Channel strip** (`PaintStrip`): 50-76 px wide, 260 px tall, 7 px radius. Peak LED (7 px) on top, number with bolt or alert glyph, a 20-segment meter whose lit cells take the colour of the level they stand for (red at the foot, green at the top), then the device art and short name. Approximate levels get four tick marks. Charging: one brighter cell climbs the lit part.
+- **Tile** (`PaintTile`): 112 px tall in two columns (three from 600 px), 8 px radius. Device art top left, bolt or alert top right, number at 20 pt, name, status line, and a 4 px bar along the foot. No reading: a 64 px full-width outlined tile.
+- **Board row** (`PaintBoardRow`): 54 px rows under a 32 px column header on one card; columns are runs-out time (64 px), device, level (50 px) and status label (98 px). Rows that need attention get a tint and a 3 px bar on the left. Sorted by run-out time, then charging, learning, approximate and no reading. Header and rows each paint their slice of the card, like setting groups.
+- **Status label** (`PaintChip`): 20 px, 4 px radius. Critical is solid in the level colour; OK, Low and Charging are soft (`Mix(Card, level, 0.18)` with level-colour text); Learning is neutral; Offline is outlined only.
+- **Outlines**, by priority: keyboard focus (2 px accent), critical (pulsing level colour), selected (`Mix(Card, Ink, 0.45)`), lowest device (level colour), no reading (dashed), hover.
+- **Tray preview** (`PaintPreview`): mixer → a channel on its side (320 × 72) with a horizontal LED row; tiles → one tile (240 × 112); board → one row on a card (420 × 60).
+- **Thumbnails** (`PaintThumbnail`): text-less schematics of each layout with fixed sample levels, for the chooser, the Appearance cards and the theme tiles.
+
+## Tray icons
+
+`Settings.TrayIconStyle`: **ring** (default; device art inside a 3.5 px arc filled to the level, a dot while charging; the single icon shows the number), **number** (the number over a level bar) or **battery** (a cell that fills up, white bolt while charging). Devices without a percentage always show their art in grey.
 
 ## Motion
 
-One authored moment: the charging sweep and the critical pulse. Nothing else animates except the detect spinner. Motion runs only while the panel is visible and not minimised, something is charging or critical, and Windows "Animation effects" is on (`Win32.AnimationsEnabled`, `SPI_GETCLIENTAREAANIMATION`).
+Two moments: the charging sweep (one bright LED climbing the meter, or a band along the tile bar; 1.2 s ease-out every 2.8 s) and the critical pulse (1.6 s cosine on the outline or the board's left bar). Nothing else animates except the detect spinner. Motion runs only while the panel is visible and not minimised, something is charging or critical, and Windows "Animation effects" is on (`Win32.AnimationsEnabled`).
 
 ## Components
 
 - **Buttons** (`FlatButton`): 34 px, 6 px radius. Primary = accent fill; Secondary = `Mix(Card, Ink, 0.06)`; Subtle = transparent until hover or selected.
 - **Toggle**: 46 × 26 pill, accent when on.
+- **Segmented** (icon style, dark/light filter): 32 px track `Mix(ground, Ink, 0.07)`, selected option filled with the accent; arrow keys move the choice.
+- **Layout card**: full (chooser: thumbnail, title, description, 108 px) or compact (Appearance: thumbnail and title); accent outline and check badge when selected.
 - **Stepper**: minus and plus glyph buttons around a typed value, 5-point steps.
-- **Setting groups**: consecutive rows of one section join into one card; only the first and last rows are rounded; 1 px separators inset 16 px. Descriptions wrap.
-- **Tabs**: text and glyph, 3 px accent underline on the selected tab.
+- **Setting groups**: consecutive rows of one section join into one card; only the first and last rows are rounded; 1 px separators inset 16 px. Descriptions wrap. Sections: General, Alerts, Tray, About.
+- **Tabs**: Overview, Settings, Appearance; text and glyph, 3 px accent underline on the selected tab.
 - **Tray menu**: themed, selected item gets an inset 5 px rounded highlight.
-- **Battery notice**: 368 × 88 frame with the level fill, 2 px outline in the alert colour, alert glyph, closes after 6.5 s or on click.
+- **Battery notice**: 368 × 88 card with the level fill, 2 px outline in the alert colour, alert glyph, closes after 6.5 s or on click. Low notices wait while `SHQueryUserNotificationState` reports a full-screen game, busy app or presentation.
 
 ## Verifying
 
-`./scripts/screenshots.ps1 -OutputPath build/screenshots` saves the panel in five themes, an expanded frame, Settings, Themes, the tray preview and the notice. Check them before a release; regenerate `docs/preview-panel.png` from `overview-dracula`, `overview-expanded`, `settings` and `themes`.
+`./scripts/screenshots.ps1 -OutputPath build/screenshots` saves the chooser, every layout in four themes plus one with the detail open, Settings, Appearance, the tray preview in each layout, the notice, and a sheet of the tray icon styles on dark and light taskbars. Check them before a release; regenerate `docs/preview-panel.png` from `overview-mixer-detail`, `overview-tiles-dracula`, `overview-board-dracula` and `appearance`.

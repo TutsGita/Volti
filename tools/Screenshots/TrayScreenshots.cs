@@ -30,12 +30,39 @@ namespace Volti {
       foreach (var theme in new[] { "Dracula", "White", "Nord" }) {
         Theme.Apply(theme);
         string slug = theme.ToLowerInvariant();
-        foreach (var device in mouse) {
-          using (var preview = new TrayPreview(new Point(800, 800), device))
-            Save(preview, Path.Combine(folder, "preview-" + slug + "-" + device.Percent + ".png"));
+        // The preview follows the panel's layout; the demo choice stays in memory.
+        foreach (var layout in Layouts.All) {
+          Settings.SessionLayout = layout;
+          foreach (var device in mouse)
+            using (var preview = new TrayPreview(new Point(800, 800), device))
+              Save(preview, Path.Combine(folder, "preview-" + layout + "-" + slug + "-" + device.Percent + ".png"));
         }
+        Settings.SessionLayout = null;
+        SaveIcons(Path.Combine(folder, "tray-icons-" + slug + ".png"), mouse);
         using (var notice = new BatteryNotice(Screen.PrimaryScreen, "4" + L.T("% remaining"), "Logitech G915 TKL\n" + L.T("Connect the charger"), Theme.Current.Low, 4))
           Save(notice, Path.Combine(folder, "notice-" + slug + ".png"));
+      }
+    }
+
+    // Every icon style at 32 px and at the 16 px Windows shows at 100 % scale, on a dark and a light taskbar.
+    static void SaveIcons(string path, List<DeviceView> devices) {
+      string[] styles = { "ring", "number", "battery" };
+      int cell = 44, rows = styles.Length;
+      using (var sheet = new Bitmap(cell * devices.Count * 2 * 2 + 8, cell * rows + 8))
+      using (var g = Graphics.FromImage(sheet)) {
+        g.Clear(Color.FromArgb(32, 32, 32));
+        using (var light = new SolidBrush(Color.FromArgb(238, 238, 238))) g.FillRectangle(light, sheet.Width / 2, 0, sheet.Width / 2, sheet.Height);
+        for (int r = 0; r < rows; r++)
+          for (int half = 0; half < 2; half++)
+            for (int i = 0; i < devices.Count; i++) {
+              var d = devices[i];
+              using (var icon = styles[r] == "number" ? TrayIcons.DrawLevel(d.Percent, d.Charging) : TrayIcons.DrawStyled(styles[r], d.Percent, i == 0, d.Kind)) {
+                int x = 4 + half * sheet.Width / 2 + i * cell * 2;
+                g.DrawImage(icon, x, 4 + r * cell, 32, 32);
+                g.DrawImage(icon, x + cell, 4 + r * cell + 8, 16, 16);
+              }
+            }
+        sheet.Save(path, ImageFormat.Png);
       }
     }
 

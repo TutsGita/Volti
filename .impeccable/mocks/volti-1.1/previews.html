@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Volti 1.1 — direções</title>
+<style>
+  :root {
+    --surface:#282A36; --card:#44475A; --accent:#BD93F9; --ink:#F8F8F2;
+    --low:#FF737D; --mid:#F1FA8C; --high:#50FA7B;
+    --muted:#a7a9b8; --line:#55586c;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#14151b; font-family:"Segoe UI",sans-serif; color:var(--ink); padding:28px; }
+  .sheet { display:grid; grid-template-columns:repeat(4,460px); gap:28px; }
+  .label { margin-bottom:12px; }
+  .label b { font:600 17px "Segoe UI Semibold","Segoe UI"; display:block; }
+  .label span { font-size:12.5px; color:#9a9cab; line-height:1.4; display:block; margin-top:3px; height:52px; }
+  .win { width:460px; height:640px; background:var(--surface); border:1px solid #3a3c4b; border-radius:8px; overflow:hidden; display:flex; flex-direction:column; position:relative; }
+  .title { height:40px; display:flex; align-items:center; gap:8px; padding:0 0 0 16px; flex:none; }
+  .title .logo { width:18px; height:18px; border-radius:5px; background:linear-gradient(135deg,#BD93F9,#FF79C6); }
+  .title b { font:600 14px "Segoe UI Semibold"; }
+  .title small { color:var(--muted); font-size:11px; }
+  .title .caps { margin-left:auto; display:flex; }
+  .title .caps i { width:44px; height:40px; display:grid; place-items:center; color:var(--muted); font-style:normal; font-size:13px; }
+  .tabs { display:flex; gap:4px; padding:0 12px; border-bottom:1px solid var(--line); flex:none; }
+  .tabs div { padding:9px 10px 11px; font:600 12.5px "Segoe UI Semibold"; color:var(--muted); }
+  .tabs .on { color:var(--ink); box-shadow:inset 0 -3px 0 var(--accent); }
+  .status { height:32px; border-top:1px solid var(--line); display:flex; align-items:center; gap:8px; padding:0 16px; font-size:11.5px; color:var(--muted); flex:none; margin-top:auto; }
+  .status::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--high); }
+  .num { font-variant-numeric:tabular-nums; }
+  svg.ic { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  /* A — Mesa de som */
+  .mix { padding:14px 16px 0; display:flex; flex-direction:column; flex:1; min-height:0; }
+  .mix .head { display:flex; justify-content:space-between; align-items:baseline; }
+  .mix h1 { font:600 19px "Segoe UI Semibold"; }
+  .mix .sum { font-size:12px; color:var(--muted); }
+  .strips { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:12px; }
+  .strip { background:var(--card); border-radius:6px; padding:8px 0 8px; display:flex; flex-direction:column; align-items:center; gap:7px; border:1px solid transparent; }
+  .strip.sel { border-color:var(--accent); background:#4b4e63; }
+  .strip .pct { font:600 13px "Segoe UI Semibold"; }
+  .meter { width:16px; height:196px; display:flex; flex-direction:column-reverse; gap:2px; }
+  .meter i { height:8px; border-radius:2px; background:#5a5d72; }
+  .strip .nm { font-size:10px; color:var(--muted); text-align:center; line-height:1.15; height:24px; padding:0 3px; overflow:hidden; }
+  .strip .peak { width:8px; height:8px; border-radius:50%; background:#3b3d4c; }
+  .strip .peak.on { background:var(--low); box-shadow:0 0 0 3px rgba(255,115,125,.25); }
+  .detail { margin:12px 0 0; background:var(--card); border-radius:8px; padding:12px 14px; }
+  .detail .row1 { display:flex; align-items:center; gap:10px; }
+  .detail .row1 b { font:600 15px "Segoe UI Semibold"; }
+  .detail .row1 .big { margin-left:auto; font:600 26px "Segoe UI Semibold"; color:var(--low); }
+  .detail p { font-size:12px; color:var(--muted); margin-top:2px; }
+  .detail svg.chart { width:100%; height:70px; margin-top:8px; }
+
+  /* B — Overlay de console */
+  .ov { padding:14px 14px 0; flex:1; }
+  .ov .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .ov h1 { font:600 19px "Segoe UI Semibold"; }
+  .ov .btn { background:var(--accent); color:#1c1c24; font:600 12px "Segoe UI Semibold"; padding:7px 12px; border-radius:6px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tile { background:var(--card); border-radius:10px; padding:11px 12px 10px; height:112px; display:flex; flex-direction:column; position:relative; }
+  .tile .top { display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:11px; }
+  .tile .val { font:600 30px/1 "Segoe UI Semibold"; margin-top:9px; }
+  .tile .nm { font:600 12px "Segoe UI Semibold"; margin-top:auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile .sub { font-size:10.5px; color:var(--muted); white-space:nowrap; }
+  .tile .bar { position:absolute; left:12px; right:12px; bottom:0; height:3px; border-radius:2px 2px 0 0; background:#5a5d72; overflow:hidden; }
+  .tile .bar i { display:block; height:100%; }
+  .tile.crit { background:#5b3a46; box-shadow:inset 0 0 0 1.5px var(--low); }
+  .tile.off { background:transparent; box-shadow:inset 0 0 0 1px var(--line); }
+  .tile.wide { grid-column:span 2; height:64px; flex-direction:row; align-items:center; gap:12px; }
+
+  /* C — Metro */
+  .metro { flex:1; padding:6px 0 0 18px; overflow:hidden; display:flex; flex-direction:column; }
+  .metro .giant { font:200 120px/0.9 "Segoe UI Light","Segoe UI"; letter-spacing:-2px; white-space:nowrap; margin-right:-120px; }
+  .metro .pivots { display:flex; gap:18px; font:300 20px "Segoe UI Light","Segoe UI"; color:#6f7186; margin:22px 0 12px; white-space:nowrap; }
+  .metro .pivots b { color:var(--ink); font-weight:400; }
+  .tiles { display:grid; grid-template-columns:repeat(4,98px); grid-auto-rows:98px; gap:6px; }
+  .t { padding:8px 9px; display:flex; flex-direction:column; justify-content:space-between; color:#1d1e26; }
+  .t .v { font:300 34px/1 "Segoe UI Light","Segoe UI"; letter-spacing:-1px; }
+  .t .n { font:600 11px "Segoe UI Semibold"; line-height:1.15; }
+  .t.w2 { grid-column:span 2; }
+  .t.h2 { grid-row:span 2; }
+  .t.big .v { font-size:88px; letter-spacing:-4px; }
+  .t.dim { background:#3a3c4b; color:var(--muted); }
+
+  /* D — Painel de embarque */
+  .gate { flex:1; padding:14px 0 0; display:flex; flex-direction:column; }
+  .gate .head { padding:0 16px; display:flex; align-items:baseline; justify-content:space-between; }
+  .gate h1 { font:600 19px "Segoe UI Semibold"; }
+  .gate .clock { font:600 15px "Segoe UI Semibold"; color:var(--muted); }
+  .gate .note { padding:3px 16px 10px; font-size:12px; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; }
+  th { font:600 10.5px "Segoe UI Semibold"; color:var(--muted); text-align:left; padding:7px 8px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:#2e3040; }
+  th:first-child, td:first-child { padding-left:16px; }
+  th:last-child, td:last-child { padding-right:16px; text-align:right; }
+  td { padding:0 8px; height:52px; border-bottom:1px solid #35374a; font-size:12.5px; vertical-align:middle; }
+  td .when { font:600 16px "Segoe UI Semibold"; }
+  td .when small { display:block; font:400 10.5px "Segoe UI"; color:var(--muted); }
+  td .dev { display:flex; align-items:center; gap:9px; }
+  td .dev b { font:600 12.5px "Segoe UI Semibold"; display:block; }
+  td .dev span { font-size:10.5px; color:var(--muted); }
+  td .lvl { font:600 15px "Segoe UI Semibold"; }
+  .chip { display:inline-block; font:600 10px "Segoe UI Semibold"; padding:3px 7px; border-radius:4px; letter-spacing:.2px; }
+  tr.alert td { background:rgba(255,115,125,.14); }
+  tr.alert td:first-child { box-shadow:inset 3px 0 0 var(--low); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mouse" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/></symbol>
+  <symbol id="headset" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></symbol>
+  <symbol id="buds" viewBox="0 0 24 24"><circle cx="7.5" cy="8" r="3.5"/><path d="M7.5 11.5V19"/><circle cx="16.5" cy="8" r="3.5"/><path d="M16.5 11.5V19"/></symbol>
+  <symbol id="kbd" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M7 14h10"/></symbol>
+  <symbol id="pad" viewBox="0 0 24 24"><path d="M7 7h10a4.5 4.5 0 0 1 4.3 5.8l-1 3.5a2.7 2.7 0 0 1-4.6 1L14 15h-4l-1.7 2.3a2.7 2.7 0 0 1-4.6-1l-1-3.5A4.5 4.5 0 0 1 7 7z"/><path d="M8 10v3M6.5 11.5h3"/><circle cx="15.5" cy="11" r=".6"/><circle cx="17" cy="12.8" r=".6"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h6L10 22l9-12h-6z" fill="currentColor" stroke="none"/></symbol>
+</svg>
+
+<div class="sheet">
+
+<!-- A -->
+<div>
+  <div class="label"><b>A · Mesa de som</b><span>Cada aparelho é um canal com medidor vertical em LEDs, lado a lado como numa mesa de áudio. O mais baixo acende o "pico". Clicar num canal abre o detalhe embaixo.</span></div>
+  <div class="win">
+    <div class="title"><div class="logo"></div><b>Volti</b><small>1.1</small><div class="caps"><i>—</i><i>✕</i></div></div>
+    <div class="tabs"><div class="on">Visão geral</div><div>Configurações</div><div>Temas</div></div>
+    <div class="mix">
+      <div class="head"><h1>Aparelhos</h1><span class="sum num">7 canais · menor 4%</span></div>
+      <div class="strips" id="strips"></div>
+      <div class="detail">
+        <div class="row1"><svg class="ic" style="color:var(--low)"><use href="#kbd"/></svg><div><b>Logitech G915 TKL</b><p>Bluetooth · 20:22 · ≈ 38 min restantes</p></div><div class="big num">4%</div></div>
+        <svg class="chart" viewBox="0 0 400 70" preserveAspectRatio="none">
+          <path d="M0 18 L120 30 L190 44 L260 55 L320 62" stroke="#FF737D" stroke-width="2" fill="none"/>
+          <path d="M320 62 L360 70" stroke="#FF737D" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+          <path d="M0 18 L120 30 L190 44 L260 55 L320 62 L320 70 L0 70Z" fill="rgba(255,115,125,.15)"/>
+        </svg>
+      </div>
+    </div>
+    <div class="status">Monitor ativo · Atualizado às 20:22</div>
+  </div>
+</div>
+
+<!-- B -->
+<div>
+  <div class="label"><b>B · Painel de jogo</b><span>Grade de blocos como o painel rápido do Xbox/Steam Deck: número grande, nome e uma linha de bateria. O crítico fica tingido. Familiar e direto.</span></div>
+  <div class="win">
+    <div class="title"><div class="logo"></div><b>Volti</b><small>1.1</small><div class="caps"><i>—</i><i>✕</i></div></div>
+    <div class="tabs"><div class="on">Visão geral</div><div>Configurações</div><div>Temas</div></div>
+    <div class="ov">
+      <div class="head"><h1>Aparelhos</h1><div class="btn">↻ Detectar</div></div>
+      <div class="grid" id="tiles"></div>
+    </div>
+    <div class="status">Monitor ativo · Atualizado às 20:22</div>
+  </div>
+</div>
+
+<!-- C -->
+<div>
+  <div class="label"><b>C · Metro</b><span>A linguagem do Windows Phone: tipografia gigante cortada na borda, blocos chapados na cor do nível, sem moldura nenhuma. O mais fraco vira o bloco maior.</span></div>
+  <div class="win">
+    <div class="title"><div class="logo"></div><b>Volti</b><small>1.1</small><div class="caps"><i>—</i><i>✕</i></div></div>
+    <div class="metro">
+      <div class="giant">aparelhos</div>
+      <div class="pivots"><b>visão geral</b><span>configurações</span><span>temas</span></div>
+      <div class="tiles">
+        <div class="t w2 h2 big" style="background:#FF737D"><svg class="ic" style="width:26px;height:26px"><use href="#kbd"/></svg><div><div class="v num">4%</div><div class="n">Logitech G915 TKL · 38 min</div></div></div>
+        <div class="t w2" style="background:#f9b884"><div class="n" style="display:flex;justify-content:space-between"><span>JBL Quantum 650</span><svg class="ic" style="width:16px;height:16px"><use href="#bolt"/></svg></div><div class="v num">18%</div></div>
+        <div class="t" style="background:#f6ea86"><div class="n">Razer Basilisk</div><div class="v num">41</div></div>
+        <div class="t" style="background:#c4f489"><div class="n">DELUX M800</div><div class="v num">64</div></div>
+        <div class="t w2" style="background:#74f88b"><div class="n">Galaxy Buds2 Pro</div><div class="v num">82%</div></div>
+        <div class="t w2" style="background:#e6ef9a"><div class="n">Controle 1</div><div class="v" style="font-size:26px">médio</div></div>
+        <div class="t w2 dim"><div class="n">HyperX Cloud Stinger</div><div class="v" style="font-size:26px">sem leitura</div></div>
+      </div>
+    </div>
+    <div class="status">Monitor ativo · Atualizado às 20:22</div>
+  </div>
+</div>
+
+<!-- D -->
+<div>
+  <div class="label"><b>D · Painel de embarque</b><span>Uma tabela ordenada por quando cada bateria acaba, como o painel de voos. Status em etiqueta (crítico, carregando, ok). O que muda fica aceso até você ver.</span></div>
+  <div class="win">
+    <div class="title"><div class="logo"></div><b>Volti</b><small>1.1</small><div class="caps"><i>—</i><i>✕</i></div></div>
+    <div class="tabs"><div class="on">Visão geral</div><div>Configurações</div><div>Temas</div></div>
+    <div class="gate">
+      <div class="head"><h1>Próximos a acabar</h1><span class="clock num">20:22</span></div>
+      <div class="note">7 aparelhos · ordenados pela hora estimada do fim</div>
+      <table>
+        <thead><tr><th>Acaba</th><th>Aparelho</th><th>Nível</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr class="alert"><td><span class="when num">21:00<small>em 38 min</small></span></td><td><div class="dev"><svg class="ic" style="color:var(--low)"><use href="#kbd"/></svg><div><b>Logitech G915 TKL</b><span>Bluetooth</span></div></div></td><td><span class="lvl num" style="color:var(--low)">4%</span></td><td><span class="chip" style="background:var(--low);color:#2a1418">CRÍTICO</span></td></tr>
+          <tr><td><span class="when num">01:34<small>em 5 h 12</small></span></td><td><div class="dev"><svg class="ic" style="color:#c4f489"><use href="#mouse"/></svg><div><b>DELUX M800 Mini</b><span>USB 2.4 GHz</span></div></div></td><td><span class="lvl num">64%</span></td><td><span class="chip" style="background:#3c4a3f;color:#9ff5b0">OK</span></td></tr>
+          <tr><td><span class="when num">17:22<small>amanhã</small></span></td><td><div class="dev"><svg class="ic" style="color:#f6ea86"><use href="#mouse"/></svg><div><b>Razer Basilisk V3 Pro</b><span>Razer Synapse</span></div></div></td><td><span class="lvl num">41%</span></td><td><span class="chip" style="background:#3c4a3f;color:#9ff5b0">OK</span></td></tr>
+          <tr><td><span class="when num">—<small>carregando</small></span></td><td><div class="dev"><svg class="ic" style="color:#f9b884"><use href="#headset"/></svg><div><b>JBL Quantum 650</b><span>USB 2.4 GHz</span></div></div></td><td><span class="lvl num">18%</span></td><td><span class="chip" style="background:#4a4630;color:var(--mid)">⚡ CARREGANDO</span></td></tr>
+          <tr><td><span class="when num">—<small>calculando</small></span></td><td><div class="dev"><svg class="ic" style="color:#74f88b"><use href="#buds"/></svg><div><b>Galaxy Buds2 Pro</b><span>Bluetooth</span></div></div></td><td><span class="lvl num">82%</span></td><td><span class="chip" style="background:#3a3c4b;color:var(--muted)">APRENDENDO</span></td></tr>
+          <tr><td><span class="when num">—<small>aproximado</small></span></td><td><div class="dev"><svg class="ic" style="color:#e6ef9a"><use href="#pad"/></svg><div><b>Controle 1</b><span>XInput</span></div></div></td><td><span class="lvl">Médio</span></td><td><span class="chip" style="background:#3c4a3f;color:#9ff5b0">OK</span></td></tr>
+          <tr><td><span class="when" style="color:var(--muted)">—</span></td><td><div class="dev"><svg class="ic" style="color:var(--muted)"><use href="#headset"/></svg><div><b style="color:var(--muted)">HyperX Cloud Stinger</b><span>Sem leitura</span></div></div></td><td><span class="lvl" style="color:var(--muted)">—</span></td><td><span class="chip" style="background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted)">OFFLINE</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="status">Monitor ativo · Atualizado às 20:22</div>
+  </div>
+</div>
+
+</div>
+<script>
+  const devs = [
+    {n:"DELUX M800 Mini", s:"DELUX", ic:"mouse", p:64, sub:"≈ 5 h 12 min"},
+    {n:"JBL Quantum 650", s:"JBL Q650", ic:"headset", p:18, sub:"Carregando", chg:true},
+    {n:"Galaxy Buds2 Pro", s:"Buds2 Pro", ic:"buds", p:82, sub:"Calculando"},
+    {n:"Razer Basilisk V3 Pro", s:"Basilisk", ic:"mouse", p:41, sub:"≈ 21 h"},
+    {n:"Logitech G915 TKL", s:"G915 TKL", ic:"kbd", p:4, sub:"≈ 38 min", crit:true},
+    {n:"Controle 1", s:"Controle", ic:"pad", p:55, sub:"XInput", approx:"Médio"},
+    {n:"HyperX Cloud Stinger", s:"HyperX", ic:"headset", p:-1, sub:"Sem leitura"},
+  ];
+  const lvl = p => { const lo=[255,115,125], mi=[241,250,140], hi=[80,250,123];
+    const t = p<50 ? p/50 : (p-50)/50, a = p<50?lo:mi, b = p<50?mi:hi;
+    return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(",")})`; };
+  // A: strips
+  const strips = document.getElementById("strips");
+  devs.forEach(d => {
+    const segs = 20, lit = d.p < 0 ? 0 : Math.round(d.p/100*segs);
+    let m = ""; for (let i=0;i<segs;i++) m += `<i style="${i<lit?`background:${lvl(Math.round((i+1)/segs*100))}`:""}"></i>`;
+    strips.insertAdjacentHTML("beforeend", `<div class="strip ${d.crit?"sel":""}">
+      <div class="peak ${d.crit?"on":""}"></div>
+      <div class="pct num" style="color:${d.p<0?"var(--muted)":d.crit?"var(--low)":"var(--ink)"}">${d.p<0?"—":d.approx?"≈":d.p}${d.chg?"⚡":""}</div>
+      <div class="meter">${m}</div>
+      <svg class="ic" style="color:${d.p<0?"var(--muted)":lvl(d.p)}"><use href="#${d.ic}"/></svg>
+      <div class="nm">${d.s}</div></div>`);
+  });
+  // B: tiles
+  const tiles = document.getElementById("tiles");
+  devs.forEach(d => {
+    const off = d.p < 0;
+    tiles.insertAdjacentHTML("beforeend", off
+      ? `<div class="tile wide off"><svg class="ic" style="color:var(--muted)"><use href="#${d.ic}"/></svg><div><div class="nm" style="color:var(--muted)">${d.n}</div><div class="sub">${d.sub}</div></div></div>`
+      : `<div class="tile ${d.crit?"crit":""}">
+        <div class="top"><svg class="ic" style="color:${lvl(d.p)}"><use href="#${d.ic}"/></svg><span>${d.chg?"<svg class='ic' style='width:14px;height:14px;color:var(--mid)'><use href='#bolt'/></svg>":d.crit?"⚠":""}</span></div>
+        <div class="val num" style="color:${d.crit?"var(--low)":"var(--ink)"}">${d.approx||d.p+"%"}</div>
+        <div class="nm">${d.n}</div><div class="sub">${d.sub}</div>
+        <div class="bar"><i style="width:${d.p}%;background:${lvl(d.p)}"></i></div></div>`);
+  });
+</script>
+</body>
+</html>

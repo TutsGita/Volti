@@ -25,7 +25,7 @@ namespace Volti.Tests {
     static int Main(string[] args) {
       string root = args.Length > 0 ? args[0] : Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", ".."));
       L.CatalogFolder = Path.Combine(root, "assets", "lang");
-      foreach (var test in new Action[] { Receivers, HyperX, Jbl, Synapse, Readings, History, Catalog, Alerts, Log, NewDevices, Updates, Themes }) {
+      foreach (var test in new Action[] { Receivers, HyperX, Jbl, Synapse, Readings, History, Catalog, Alerts, Log, NewDevices, Updates, Themes, Looks }) {
         try { test(); }
         catch (Exception ex) { failures++; Console.WriteLine("FAIL " + test.Method.Name + ": " + ex); }
       }
@@ -268,6 +268,30 @@ namespace Volti.Tests {
       Equal(Theme.DefaultName, Theme.Current.Name, "unknown theme falls back");
     }
 
+    // Layout choice, short names, the departure board's times and the tray icon styles.
+    static void Looks() {
+      Settings.SessionLayout = "";
+      Equal("tiles", Settings.LayoutOrDefault, "no layout chosen yet means tiles");
+      Settings.SessionLayout = "board";
+      Equal("board", Settings.LayoutOrDefault, "board layout");
+      Settings.SessionLayout = "raid";
+      Equal("tiles", Settings.LayoutOrDefault, "unknown layout falls back");
+      Settings.SessionLayout = null;
+      Equal("Basilisk V3", FrameModel.Shorten("Razer Basilisk V3 Pro"), "brand dropped");
+      Equal("Controller 1", FrameModel.Shorten("Controller 1"), "short name kept");
+      Equal("G915 TKL", FrameModel.Shorten("Logitech G915 TKL"), "model kept");
+      var now = new DateTime(2026, 12, 2, 20, 22, 0);
+      Equal(L.F("in {0} min", 38), Battery.Until(now.AddMinutes(38), now), "minutes until");
+      Equal(L.F("in {0} h {1}", 3, "05"), Battery.Until(now.AddMinutes(185), now), "hours until");
+      Equal(L.T("tomorrow"), Battery.Until(now.AddHours(5), now), "past midnight");
+      Equal("≈ 5 h 12 min", Battery.Left(312), "time left");
+      Equal("≈ 21 h", Battery.Left(1260), "long time left rounds to hours");
+      Theme.Apply("Dracula");
+      foreach (string style in new[] { "ring", "battery" })
+        using (var icon = TrayIcons.DrawStyled(style, 37, true, DeviceKind.Mouse)) Equal(32, icon.Width, style + " icon size");
+      using (var icon = TrayIcons.DrawStyled("ring", 4, false, null)) Equal(32, icon.Height, "ring with number");
+    }
+
     // Every literal passed to L.T or L.F must exist in each catalog.
     static void Translations(string root) {
       var keys = new SortedSet<string>(StringComparer.Ordinal);
@@ -276,7 +300,9 @@ namespace Volti.Tests {
           keys.Add(Regex.Unescape(m.Groups[1].Value));
       // Values translated through variables.
       keys.UnionWith(new[] { "Ready", "Monitor offline", "Bluetooth detection failed", "Disconnected", "Waiting for reading", "No response",
-        "Access denied", "Empty", "Low", "Medium", "Full", "Overview", "Settings", "Themes", "Default order", "Lowest battery first", "Name",
+        "Access denied", "Empty", "Low", "Medium", "Full", "Overview", "Settings", "Themes", "Appearance", "Alerts", "Tray", "Layout", "Theme",
+        "Quiet during games", "Hold low battery notices while a game, video or presentation fills the screen. Critical ones still show; the rest appear when you leave full screen.",
+        "Icon style", "How each tray icon shows the level.", "tomorrow", "in a few days", "Solarized Dark", "Solarized Light", "GitHub Dark", "GitHub Light", "Terminal Green", "Default order", "Lowest battery first", "Name",
         "General", "Language", "Devices", "About", "Start with Windows", "Listed in Windows Startup apps.", "Battery notifications",
         "Alerts for each device, with its own limits.", "Single tray icon", "One icon with the lowest battery level instead of one per device.", "Test battery notification", "Detect devices",
         "Search USB receivers, Bluetooth and Razer Synapse now.", "Tray icons", "Choose which icons stay next to the clock.", "Updates",

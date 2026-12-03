@@ -13,18 +13,18 @@
 </p>
 
 <p align="center">
-  <img src="docs/preview-panel.png" alt="Painel do Volti 1.0: aparelhos como barras de vida, gráfico de bateria, configurações e temas" width="100%">
+  <img src="docs/preview-panel.png" alt="Painel do Volti 1.1: layouts Mesa de som, Painel de jogo e Painel de embarque, e a aba Aparência" width="100%">
 </p>
 
 ## Recursos
 
 - 🔋 **Tudo num lugar só**: mouse, headset, fones Bluetooth, controles e periféricos Razer, Logitech e HyperX.
-- 🎮 **Barras de vida**: cada aparelho é um quadro que se enche até o nível da bateria; o mais fraco fica em destaque, carregando brilha e o crítico pulsa.
-- 🔔 **Aviso de bateria baixa** com limites próprios para cada aparelho.
+- 🎛️ **Três layouts**: Mesa de som (medidores de LED), Painel de jogo (blocos com número grande) ou Painel de embarque (tabela por hora em que a bateria acaba). Escolha na primeira abertura e troque em Aparência.
+- 🔔 **Aviso de bateria baixa** com limites próprios para cada aparelho, e **não perturbe em jogo** para segurar os avisos em tela cheia.
 - 📈 **Gráfico das últimas 24 horas** e previsão de quando a bateria vai acabar.
-- 🖱️ **Bandeja do Windows**: um ícone por aparelho, ou um único ícone com a menor bateria.
+- 🖱️ **Bandeja do Windows**: um ícone por aparelho, ou um único ícone com a menor bateria, no estilo anel, número ou pilha.
 - 🚀 **Inicia com o Windows** em segundo plano, sem abrir janelas.
-- 🎨 **12 temas** e três idiomas (português, inglês e chinês).
+- 🎨 **25 temas**, com tema automático que segue o modo claro/escuro do Windows, e três idiomas (português, inglês e chinês).
 - 🔒 Sem telemetria. Tudo fica no seu computador.
 
 ## Download
@@ -40,10 +40,10 @@ Requer Windows 10 ou 11 com .NET Framework 4.8 (já incluso no Windows).
 
 ## Uso rápido
 
-1. Abra o **Volti**. Na primeira vez o painel aparece sozinho.
+1. Abra o **Volti**. Na primeira vez o painel aparece sozinho e pede para você escolher o layout.
 2. Clique em **Detectar dispositivos** (ou F5) se algum aparelho não aparecer.
-3. Clique num aparelho para ver o gráfico, ajustar os alertas, renomear ou escolher se ele aparece na bandeja.
-4. Em **Configurações**, ligue **Iniciar com o Windows** e, se preferir, o **ícone único na bandeja**.
+3. Clique num aparelho para ver embaixo o gráfico, ajustar os alertas, renomear ou escolher se ele aparece na bandeja.
+4. Em **Configurações**, ligue **Iniciar com o Windows** e, se preferir, o **ícone único na bandeja**. Layout e tema ficam em **Aparência**.
 
 Fechar o painel não para o monitoramento: o Volti continua na bandeja. Para sair, clique com o botão direito no ícone e escolha **Sair**.
 

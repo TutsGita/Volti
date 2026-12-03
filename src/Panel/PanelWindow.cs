@@ -43,7 +43,7 @@ namespace Volti {
 
   // Volti.UI.exe main window: title bar, tabs, the three pages and the status bar.
   sealed class PanelWindow : Form {
-    enum Page { Devices, Settings, Themes }
+    enum Page { Devices, Settings, Appearance }
 
     readonly MonitorConnection connection;
     readonly Action checkUpdates;
@@ -55,7 +55,9 @@ namespace Volti {
     FlatButton[] tabs;
     DevicesPage devices;
     SettingsPage settings;
-    ThemesPage themes;
+    AppearancePage appearance;
+    Image logoImage;
+    LayoutChooser chooser;
     StatusBar status;
     Page page = Page.Devices;
 
@@ -83,6 +85,7 @@ namespace Volti {
       Padding = new Padding(Dpi.S(4)); // Room for the resize border.
       MinimumSize = Dpi.S(380, 480);
       RestoreSavedBounds();
+      Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
       Build();
       ApplyTheme();
     }
@@ -124,26 +127,61 @@ namespace Volti {
       settings.TestNotice += (s, e) => connection.PreviewNotice();
       settings.Detect += (s, e) => { ShowPage(Page.Devices); devices.DetectOrStart(); };
       settings.CheckUpdates += (s, e) => checkUpdates();
-      themes = new ThemesPage { Dock = DockStyle.Fill };
-      themes.ThemeChanged += (s, e) => { ApplyTheme(); Notify(); };
-      content.Controls.AddRange(new Control[] { devices, settings, themes });
+      appearance = new AppearancePage { Dock = DockStyle.Fill };
+      appearance.ThemeChanged += (s, e) => { ApplyTheme(); Notify(); };
+      appearance.LayoutChanged += (s, e) => { devices.SetLayout(Settings.LayoutOrDefault); Notify(); };
+      chooser = new LayoutChooser { Dock = DockStyle.Fill, Visible = Settings.Layout.Length == 0 };
+      chooser.Chosen += (s, e) => CloseChooser();
+      content.Controls.AddRange(new Control[] { chooser, devices, settings, appearance });
       // Docking order: the last added top control sits highest.
       Controls.Add(content);
       Controls.Add(status);
       Controls.Add(tabBar);
       Controls.Add(titleBar);
       ShowPage(page);
+      tabBar.Visible = !chooser.Visible;
       ResumeLayout(true);
+    }
+
+    // First run: the chooser covers the pages until a layout is picked.
+    void CloseChooser() {
+      chooser.Visible = false;
+      tabBar.Visible = true;
+      devices.SetLayout(Settings.LayoutOrDefault);
+      var rebuilt = appearance;
+      content.Controls.Remove(rebuilt);
+      rebuilt.Dispose();
+      appearance = new AppearancePage { Dock = DockStyle.Fill };
+      appearance.ThemeChanged += (s, e) => { ApplyTheme(); Notify(); };
+      appearance.LayoutChanged += (s, e) => { devices.SetLayout(Settings.LayoutOrDefault); Notify(); };
+      content.Controls.Add(appearance);
+      appearance.ApplyTheme();
+      ShowPage(Page.Devices);
+      Notify();
+      devices.FocusFirst();
+    }
+
+    // Windows switched between light and dark mode.
+    void OnUserPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e) {
+      if (e.Category != Microsoft.Win32.UserPreferenceCategory.General || !Settings.ThemeAuto || IsDisposed || !IsHandleCreated) return;
+      BeginInvoke((Action)(() => {
+        if (Theme.Current.Name == Theme.SavedName) return;
+        Theme.Load();
+        ApplyTheme();
+        appearance.SyncWithWindows();
+      }));
     }
 
     // Rebuilds every control after a language change so all text is translated in one place.
     void Rebuild() {
+      string selected = devices.SelectedId;
       SuspendLayout();
       foreach (Control control in Controls.Cast<Control>().ToList()) control.Dispose();
       Controls.Clear();
       Build();
       ApplyTheme();
       ShowSnapshot(connection.Snapshot, connection.Online);
+      devices.SelectById(selected);
       ResumeLayout(true);
     }
 
@@ -152,8 +190,8 @@ namespace Volti {
     void BuildTitleBar() {
       titleBar = new Panel { Dock = DockStyle.Top, Height = Dpi.S(44) };
       var logo = new PictureBox { SizeMode = PictureBoxSizeMode.Zoom, Bounds = Dpi.S(16, 12, 20, 20) };
-      logo.Image = LoadLogo();
-      resources.Add(logo.Image);
+      if (logoImage == null) { logoImage = LoadLogo(); resources.Add(logoImage); }
+      logo.Image = logoImage;
       var name = new Label { Text = AppInfo.Name, Font = titleFont, AutoSize = true, Location = new Point(Dpi.S(42), Dpi.S(11)) };
       var version = new Label { Text = AppInfo.Version + (connection.IsDemo ? "  ·  demo" : ""), Font = smallFont, AutoSize = true, Tag = "muted" };
       var minimize = new FlatButton("", Glyph.Minimize, ButtonStyle.Caption) { AccessibleName = L.T("Minimize"), TabStop = false };
@@ -178,7 +216,7 @@ namespace Volti {
 
     void BuildTabs() {
       tabBar = new Panel { Dock = DockStyle.Top, Height = Dpi.S(44) };
-      string[] names = { "Overview", "Settings", "Themes" };
+      string[] names = { "Overview", "Settings", "Appearance" };
       Glyph[] glyphs = { Glyph.Overview, Glyph.Gear, Glyph.Palette };
       tabs = new FlatButton[names.Length];
       for (int i = 0; i < names.Length; i++) {
@@ -197,13 +235,16 @@ namespace Volti {
 
     void ShowPage(Page next) {
       page = next;
-      devices.Visible = page == Page.Devices;
-      settings.Visible = page == Page.Settings;
-      themes.Visible = page == Page.Themes;
+      // While the first-run chooser shows, it is the only page.
+      bool open = !chooser.Visible;
+      devices.Visible = open && page == Page.Devices;
+      settings.Visible = open && page == Page.Settings;
+      appearance.Visible = open && page == Page.Appearance;
       for (int i = 0; i < tabs.Length; i++) { tabs[i].Selected = i == (int)page; tabs[i].Invalidate(); }
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {
+      if (chooser.Visible) return base.ProcessCmdKey(ref msg, keyData);
       if (keyData == Keys.F5) { devices.DetectOrStart(); return true; }
       if (keyData == (Keys.Control | Keys.Tab)) { ShowPage((Page)(((int)page + 1) % 3)); return true; }
       if (keyData == (Keys.Control | Keys.Shift | Keys.Tab)) { ShowPage((Page)(((int)page + 2) % 3)); return true; }
@@ -240,14 +281,22 @@ namespace Volti {
       devices.Frozen = true;
       devices.UpdateMotion();
       string original = Theme.Current.Name;
-      foreach (var name in new[] { original, "White", "Catppuccin Latte", "Nord", "Gruvbox" }) {
-        Theme.Apply(name); ApplyTheme(); ShowPage(Page.Devices);
-        shot("overview-" + name.ToLowerInvariant().Replace(' ', '-'));
+      chooser.Visible = true; tabBar.Visible = false; ShowPage(page);
+      shot("chooser");
+      CloseChooser();
+      devices.Frozen = true; devices.UpdateMotion();
+      foreach (var layout in Layouts.All) {
+        devices.SetLayout(layout);
+        foreach (var name in new[] { original, "White", "Nord", "Gruvbox" }) {
+          Theme.Apply(name); ApplyTheme(); ShowPage(Page.Devices);
+          shot("overview-" + layout + "-" + name.ToLowerInvariant().Replace(' ', '-'));
+        }
+        Theme.Apply(original); ApplyTheme();
+        devices.SelectFirst(); shot("overview-" + layout + "-detail");
       }
-      Theme.Apply(original); ApplyTheme();
-      devices.ExpandFirst(); shot("overview-expanded");
+      devices.SetLayout(Settings.LayoutOrDefault);
       ShowPage(Page.Settings); shot("settings");
-      ShowPage(Page.Themes); shot("themes");
+      ShowPage(Page.Appearance); shot("appearance");
     }
 
     // Minimising and restoring stop and restart the frame animation.
@@ -273,7 +322,8 @@ namespace Volti {
       content.BackColor = Theme.Surface;
       devices.ApplyTheme();
       settings.ApplyTheme();
-      themes.ApplyTheme();
+      appearance.ApplyTheme();
+      chooser.ApplyTheme();
       Invalidate(true);
     }
 
@@ -299,6 +349,7 @@ namespace Volti {
 
     protected override void Dispose(bool disposing) {
       if (disposing) {
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         foreach (var resource in resources) resource.Dispose();
         titleFont.Dispose();
         smallFont.Dispose();
