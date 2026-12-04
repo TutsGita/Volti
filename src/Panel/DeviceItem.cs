@@ -16,7 +16,10 @@ namespace Volti {
     bool hover;
     FrameModel model;
 
-    internal DeviceItem(DeviceView device) {
+    readonly ToolTip tips;
+
+    internal DeviceItem(DeviceView device, ToolTip tips) {
+      this.tips = tips;
       SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
       TabStop = true;
@@ -39,6 +42,8 @@ namespace Volti {
       var m = Model;
       AccessibleName = m.Name + ", " + Device.DisplayLevel;
       AccessibleDescription = DeviceLook.StatusText(m.Status) + ". " + m.Detail;
+      // Names are cut to fit a channel or a row: the full name and status are one hover away.
+      tips.SetToolTip(this, m.Name + "  ·  " + m.Level + (m.Detail.Length > 0 ? Environment.NewLine + m.Detail : ""));
       Invalidate();
     }
 

@@ -32,6 +32,7 @@ namespace Volti {
     readonly Label summary = new Label { AutoSize = false, AutoEllipsis = true };
     readonly FlatButton sort, detect;
     readonly ContextMenuStrip sortMenu = new ContextMenuStrip();
+    readonly ToolTip tips = new ToolTip();
     readonly ScrollPanel list = new ScrollPanel();
     readonly Dictionary<string, DeviceItem> items = new Dictionary<string, DeviceItem>();
     readonly BoardHeader boardHeader = new BoardHeader();
@@ -58,6 +59,7 @@ namespace Volti {
       summary.ForeColor = Theme.Muted;
       sort = new FlatButton("", Glyph.Sort, ButtonStyle.Subtle) { AccessibleName = L.T("Sort devices") };
       sort.Click += (s, e) => ShowSortMenu();
+      tips.SetToolTip(sort, L.T("Sort devices"));
       detect = new FlatButton(L.T("Detect devices"), Glyph.Refresh, ButtonStyle.Primary);
       detect.Click += (s, e) => DetectOrStart();
       emptyTitle.Font = emptyFont;
@@ -177,7 +179,7 @@ namespace Volti {
         seen.Add(device.Id);
         DeviceItem item;
         if (!items.TryGetValue(device.Id, out item)) {
-          item = new DeviceItem(device) { View = layout };
+          item = new DeviceItem(device, tips) { View = layout };
           item.Activated += (s, e) => { var i = (DeviceItem)s; Select(i.Device.Id, true); };
           item.Navigate += (s, e) => MoveFocus((DeviceItem)s, e);
           item.GotFocus += (s, e) => list.Reveal((Control)s);
@@ -336,7 +338,7 @@ namespace Volti {
     // Channels side by side, wrapping onto a new row when they do not fit.
     int ArrangeMixer(List<DeviceItem> ordered, int x0, int y, int width) {
       if (ordered.Count == 0) return y;
-      int gap = Dpi.S(6), min = Dpi.S(50), max = Dpi.S(76), height = Dpi.S(260);
+      int gap = Dpi.S(6), min = Dpi.S(50), max = Dpi.S(76), height = Dpi.S(224);
       int perRow = Math.Max(1, Math.Min(ordered.Count, (width + gap) / (min + gap)));
       int strip = Math.Min(max, (width - gap * (perRow - 1)) / perRow);
       for (int i = 0; i < ordered.Count; i++) {
@@ -393,7 +395,7 @@ namespace Volti {
     }
 
     protected override void Dispose(bool disposing) {
-      if (disposing) { spinner.Dispose(); motion.Dispose(); sortMenu.Dispose(); titleFont.Dispose(); emptyFont.Dispose(); }
+      if (disposing) { spinner.Dispose(); motion.Dispose(); sortMenu.Dispose(); tips.Dispose(); titleFont.Dispose(); emptyFont.Dispose(); }
       base.Dispose(disposing);
     }
   }

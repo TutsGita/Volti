@@ -34,9 +34,9 @@ namespace Volti {
     internal static readonly Font BigFont = UiFont.Semibold(20f);
     internal static readonly Font NumberFont = UiFont.Semibold(11f);
     internal static readonly Font NameFont = UiFont.Semibold(9.5f);
-    internal static readonly Font SmallFont = new Font("Segoe UI", 8.25f);
-    internal static readonly Font ChipFont = UiFont.Semibold(7.75f);
-    internal static readonly Font HeaderFont = UiFont.Semibold(8.25f);
+    internal static readonly Font SmallFont = new Font("Segoe UI", 8.5f);
+    internal static readonly Font ChipFont = UiFont.Semibold(8.25f);
+    internal static readonly Font HeaderFont = UiFont.Semibold(8.5f);
 
     const TextFormatFlags Left = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
                                  TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
@@ -46,6 +46,8 @@ namespace Volti {
                                    TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
 
     internal static Color Muted(ThemeInfo p) { return Theme.Mix(p.Card, p.Ink, 0.66f); }
+    // The level colour as text on a tinted row: darker on light themes, where the bare colour is too pale.
+    static Color TextTint(Color tint, ThemeInfo p) { return p.IsLight ? Theme.Mix(tint, p.Ink, 0.35f) : tint; }
     static Color Track(ThemeInfo p) { return Theme.Mix(p.Card, p.Ink, p.IsLight ? 0.10f : 0.09f); }
 
     // The level colour, or a neutral when there is nothing to measure.
@@ -227,7 +229,7 @@ namespace Volti {
 
     internal static BoardColumns Columns(Rectangle b) {
       int pad = Dpi.S(14);
-      int ends = Dpi.S(64), level = Dpi.S(50), status = Dpi.S(98);
+      int ends = Dpi.S(68), level = Dpi.S(50), status = Dpi.S(88);
       var c = new BoardColumns();
       c.Ends = new Rectangle(b.X + pad, b.Y, ends, b.Height);
       c.Status = new Rectangle(b.Right - pad - status, b.Y, status, b.Height);
@@ -269,7 +271,7 @@ namespace Volti {
       int tx = c.Device.X + Dpi.S(30), tw = c.Device.Right - tx;
       TextRenderer.DrawText(g, m.Name, NameFont, new Rectangle(tx, mid - Dpi.S(19), tw, Dpi.S(19)), m.Stale ? muted : p.Ink, Left);
       TextRenderer.DrawText(g, m.Transport, SmallFont, new Rectangle(tx, mid + Dpi.S(1), tw, Dpi.S(16)), muted, Left);
-      TextRenderer.DrawText(g, m.Level, NumberFont, c.Level, m.Stale ? muted : alert ? tint : p.Ink, Left);
+      TextRenderer.DrawText(g, m.Level, NumberFont, c.Level, m.Stale ? muted : alert ? TextTint(tint, p) : p.Ink, Left);
       PaintChip(g, c.Status, m, p, true);
       if (look.Focus)
         using (var pen = new Pen(accent, Dpi.S(2f))) g.DrawRectangle(pen, b.X + Dpi.S(1), b.Y + Dpi.S(1), b.Width - Dpi.S(3), b.Height - Dpi.S(3));

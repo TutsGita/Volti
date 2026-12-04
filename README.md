@@ -78,6 +78,6 @@ No Linux ou macOS com Mono, `sh scripts/check.sh` compila e roda os testes, e `s
 
 O Volti é software livre sob a **[GNU AGPL 3.0](LICENSE)** (`AGPL-3.0-only`). Quem redistribuir deve oferecer o código-fonte correspondente.
 
-Os ícones de aparelhos vêm do [MingCute](https://github.com/mingcute-design/mingcute-icons) (Apache 2.0, licença em `assets/LICENSE-MingCute.txt`). Protocolos e referências de Joule, OpenMouse, Halo Battery, HyperBatteryMonitor, Solaar, Linux `hid-playstation`, Razer Battery Widget, Dracula e outros estão creditados em **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.
+Protocolos e referências de Joule, OpenMouse, Halo Battery, HyperBatteryMonitor, Solaar, Linux `hid-playstation`, Razer Battery Widget, Dracula e outros estão creditados em **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.
 
 Histórico de versões: [CHANGELOG.md](CHANGELOG.md).

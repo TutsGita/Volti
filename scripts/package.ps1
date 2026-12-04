@@ -1,4 +1,4 @@
-param([string]$IsccPath='', [string]$Version='1.1.0')
+param([string]$IsccPath='', [string]$Version='1.1.1')
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $buildPath="build/release-$Version-$([Guid]::NewGuid().ToString('N'))"

@@ -1,6 +1,6 @@
 ﻿; SPDX-License-Identifier: AGPL-3.0-only
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.1.1"
 #endif
 #ifndef BuildDir
   #define BuildDir "..\build\Volti"

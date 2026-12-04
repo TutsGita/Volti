@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1
+
+- The Mixing desk channels are shorter (224 px), so the selected device's 24 h chart shows in the default window without scrolling.
+- Hovering a device shows its full name, level and status; the sort button has a tooltip.
+- Board: larger status labels (8.25 pt), sub lines and column titles (8.5 pt), a darker level colour on critical rows in light themes, and column widths rebalanced.
+- Removed the unused legacy MingCute icon files, old design mock-ups and release notes of 0.3.3 and 0.6.0.
+
 ## 1.1.0
 
 - Three Overview layouts, chosen on first run and changed in Appearance: Mixing desk (vertical 20-segment LED channels, peak light on the lowest), Game tiles (big number, status line and bar; critical tiles turn red) and Departure board (a table sorted by when each battery runs out, with status labels).
