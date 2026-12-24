@@ -315,12 +315,15 @@ namespace Volti.Tests {
 
     // Nothing in a tile overlaps, and channel names break between words.
     static void Fit() {
+      // Measuring text needs Segoe UI and, on Mono, a display that CI does not have.
+      bool measures = Environment.OSVersion.Platform == PlatformID.Win32NT;
+      if (!measures) Console.WriteLine("SKIP tile level text (Windows only)");
       foreach (int width in new[] { 162, 206, 240 }) {
         var tile = new System.Drawing.Rectangle(0, 0, Dpi.S(width), Dpi.S(DeviceLook.TileHeight));
         // The number is drawn at 20 pt; "100%" is the widest percentage.
         var number = DeviceLook.TileNumber(tile);
         Check(!DeviceLook.TileIcon(tile).IntersectsWith(number), "tile icon clear of the number at " + width);
-        foreach (string level in new[] { "100%", "Empty", "Low", "Medium", "Full", "Vazio", "Baixo", "M\u00e9dio", "Cheio" }) {
+        if (measures) foreach (string level in new[] { "100%", "Empty", "Low", "Medium", "Full", "Vazio", "Baixo", "M\u00e9dio", "Cheio" }) {
           int text = System.Windows.Forms.TextRenderer.MeasureText(level, DeviceLook.TileFont(level, number.Width), System.Drawing.Size.Empty,
             System.Windows.Forms.TextFormatFlags.NoPadding | System.Windows.Forms.TextFormatFlags.NoPrefix).Width;
           Check(text <= number.Width, level + " fits a tile " + width + " wide");
