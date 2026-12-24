@@ -25,7 +25,7 @@ namespace Volti.Tests {
     static int Main(string[] args) {
       string root = args.Length > 0 ? args[0] : Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", ".."));
       L.CatalogFolder = Path.Combine(root, "assets", "lang");
-      foreach (var test in new Action[] { Receivers, HyperX, Jbl, Synapse, Readings, History, Catalog, Alerts, Log, NewDevices, Updates, Themes, Looks }) {
+      foreach (var test in new Action[] { Receivers, HyperX, Jbl, Synapse, Readings, History, Catalog, Alerts, Log, NewDevices, Updates, Themes, Looks, Legibility, Fit }) {
         try { test(); }
         catch (Exception ex) { failures++; Console.WriteLine("FAIL " + test.Method.Name + ": " + ex); }
       }
@@ -290,6 +290,53 @@ namespace Volti.Tests {
       foreach (string style in new[] { "ring", "battery" })
         using (var icon = TrayIcons.DrawStyled(style, 37, true, DeviceKind.Mouse)) Equal(32, icon.Width, style + " icon size");
       using (var icon = TrayIcons.DrawStyled("ring", 4, false, null)) Equal(32, icon.Height, "ring with number");
+    }
+
+    // Tray icons sit on the Windows taskbar, whose colour does not follow the Volti theme.
+    static void Legibility() {
+      Check(Math.Abs(Theme.Contrast(System.Drawing.Color.Black, System.Drawing.Color.White) - 21) < 0.01, "black on white is 21:1");
+      foreach (var theme in Theme.All)
+        foreach (var ground in new[] { TrayIcons.DarkTaskbar, TrayIcons.LightTaskbar })
+          foreach (int level in new[] { 0, 20, 50, 75, 100 }) {
+            double ratio = Theme.Contrast(Theme.Legible(theme.Battery(level), ground), ground);
+            Check(ratio >= 3, theme.Name + " at " + level + "% on " + ground.Name + " taskbar (" + ratio.ToString("0.00", CultureInfo.InvariantCulture) + ")");
+          }
+      var mint = System.Drawing.Color.FromArgb(80, 250, 123);
+      Equal(mint, Theme.Legible(mint, TrayIcons.DarkTaskbar), "a legible colour is kept");
+      // The drawn icon, not only the helper, has to be legible: the level bar of the number style is solid.
+      Theme.Apply("Dracula");
+      using (var icon = TrayIcons.DrawLevel(50, false, true))
+        Check(Theme.Contrast(icon.GetPixel(6, 28), TrayIcons.LightTaskbar) >= 3, "number icon on a light taskbar");
+      foreach (string style in new[] { "ring", "battery" })
+        using (var light = TrayIcons.DrawStyled(style, 50, false, DeviceKind.Mouse, true))
+        using (var dark = TrayIcons.DrawStyled(style, 50, false, DeviceKind.Mouse, false))
+          Check(light.GetPixel(style == "ring" ? 28 : 6, 16) != dark.GetPixel(style == "ring" ? 28 : 6, 16), style + " icon follows the taskbar");
+    }
+
+    // Nothing in a tile overlaps, and channel names break between words.
+    static void Fit() {
+      // Measuring text needs Segoe UI and, on Mono, a display that CI does not have.
+      bool measures = Environment.OSVersion.Platform == PlatformID.Win32NT;
+      if (!measures) Console.WriteLine("SKIP tile level text (Windows only)");
+      foreach (int width in new[] { 162, 206, 240 }) {
+        var tile = new System.Drawing.Rectangle(0, 0, Dpi.S(width), Dpi.S(DeviceLook.TileHeight));
+        // The number is drawn at 20 pt; "100%" is the widest percentage.
+        var number = DeviceLook.TileNumber(tile);
+        Check(!DeviceLook.TileIcon(tile).IntersectsWith(number), "tile icon clear of the number at " + width);
+        if (measures) foreach (string level in new[] { "100%", "Empty", "Low", "Medium", "Full", "Vazio", "Baixo", "M\u00e9dio", "Cheio" }) {
+          int text = System.Windows.Forms.TextRenderer.MeasureText(level, DeviceLook.TileFont(level, number.Width), System.Drawing.Size.Empty,
+            System.Windows.Forms.TextFormatFlags.NoPadding | System.Windows.Forms.TextFormatFlags.NoPrefix).Width;
+          Check(text <= number.Width, level + " fits a tile " + width + " wide");
+        }
+        Check(tile.Contains(number) && tile.Contains(DeviceLook.TileIcon(tile)), "tile content inside at " + width);
+      }
+      Func<string, int> measure = s => s.Length * 6;
+      Equal("Basilisk|V3", string.Join("|", DeviceLook.SplitName("Basilisk V3", measure, 52)), "name on two lines");
+      Equal("Mouse", string.Join("|", DeviceLook.SplitName("Mouse", measure, 52)), "short name on one line");
+      Equal("G915 TKL", string.Join("|", DeviceLook.SplitName("G915 TKL", measure, 52)), "words that fit stay together");
+      Equal("Cloud|Stinger II X", string.Join("|", DeviceLook.SplitName("Cloud Stinger II X", measure, 52)), "the rest goes on the second line");
+      Equal("Longestnameever", string.Join("|", DeviceLook.SplitName("Longestnameever", measure, 52)), "one long word stays whole");
+      Equal("", string.Join("|", DeviceLook.SplitName("", measure, 52)), "empty name");
     }
 
     // Every literal passed to L.T or L.F must exist in each catalog.

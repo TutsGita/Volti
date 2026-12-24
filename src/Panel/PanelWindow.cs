@@ -92,11 +92,12 @@ namespace Volti {
 
     void RestoreSavedBounds() {
       StartPosition = FormStartPosition.CenterScreen;
-      ClientSize = Dpi.S(460, 640);
+      ClientSize = Dpi.S(460, 664);
       string[] saved = Settings.ReadString("PanelBounds", "").Split(',');
       int x, y, w, h;
       if (saved.Length != 4 || !int.TryParse(saved[0], out x) || !int.TryParse(saved[1], out y) ||
           !int.TryParse(saved[2], out w) || !int.TryParse(saved[3], out h)) return;
+      if (w == Dpi.S(460) && h == Dpi.S(640)) h = Dpi.S(664); // The default size up to 1.1.1, which cut the chart.
       var bounds = new Rectangle(x, y, Math.Max(MinimumSize.Width, w), Math.Max(MinimumSize.Height, h));
       // Only restore a position that is still visible on a connected screen.
       if (!Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(new Rectangle(bounds.X, bounds.Y, bounds.Width, Dpi.S(40))))) return;
@@ -209,7 +210,18 @@ namespace Volti {
     }
 
     Image LoadLogo() {
-      try { return Image.FromFile(System.IO.Path.Combine(Application.StartupPath, "assets", "volti-icon.png")); }
+      // The file is 1254 px wide and would hold 6 MB while open; keep only the size the title bar shows.
+      try {
+        using (var full = Image.FromFile(System.IO.Path.Combine(Application.StartupPath, "assets", "volti-icon.png"))) {
+          var small = new Bitmap(Dpi.S(20), Dpi.S(20));
+          using (var g = Graphics.FromImage(small)) {
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+            g.DrawImage(full, 0, 0, small.Width, small.Height);
+          }
+          return small;
+        }
+      }
       catch (System.IO.IOException) {} catch (OutOfMemoryException) {} catch (ArgumentException) {}
       using (var icon = new Icon(appIcon, Dpi.S(24), Dpi.S(24))) return icon.ToBitmap();
     }

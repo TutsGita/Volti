@@ -56,7 +56,7 @@ namespace Volti {
           for (int half = 0; half < 2; half++)
             for (int i = 0; i < devices.Count; i++) {
               var d = devices[i];
-              using (var icon = styles[r] == "number" ? TrayIcons.DrawLevel(d.Percent, d.Charging) : TrayIcons.DrawStyled(styles[r], d.Percent, i == 0, d.Kind)) {
+              using (var icon = styles[r] == "number" ? TrayIcons.DrawLevel(d.Percent, d.Charging, half == 1) : TrayIcons.DrawStyled(styles[r], d.Percent, i == 0, d.Kind, half == 1)) {
                 int x = 4 + half * sheet.Width / 2 + i * cell * 2;
                 g.DrawImage(icon, x, 4 + r * cell, 32, 32);
                 g.DrawImage(icon, x + cell, 4 + r * cell + 8, 16, 16);

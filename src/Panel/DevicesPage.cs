@@ -174,6 +174,9 @@ namespace Volti {
       detect.Text = L.T(online ? "Detect devices" : "Start monitor");
       detect.AccessibleName = detect.Text;
       emptyAction.Text = detect.Text;
+      // Devices are found on their own, so detecting stays quiet until there is something to fix.
+      detect.Style = online ? ButtonStyle.Secondary : ButtonStyle.Primary;
+      emptyAction.Style = online ? ButtonStyle.Primary : ButtonStyle.Secondary;
       var seen = new HashSet<string>();
       foreach (var device in devices) {
         seen.Add(device.Id);
@@ -338,7 +341,7 @@ namespace Volti {
     // Channels side by side, wrapping onto a new row when they do not fit.
     int ArrangeMixer(List<DeviceItem> ordered, int x0, int y, int width) {
       if (ordered.Count == 0) return y;
-      int gap = Dpi.S(6), min = Dpi.S(50), max = Dpi.S(76), height = Dpi.S(224);
+      int gap = Dpi.S(4), min = Dpi.S(50), max = Dpi.S(76), height = Dpi.S(224);
       int perRow = Math.Max(1, Math.Min(ordered.Count, (width + gap) / (min + gap)));
       int strip = Math.Min(max, (width - gap * (perRow - 1)) / perRow);
       for (int i = 0; i < ordered.Count; i++) {
@@ -351,7 +354,7 @@ namespace Volti {
 
     // Two (or three) columns of tiles. A device without a reading gets a short full-width tile at the end.
     int ArrangeTiles(List<DeviceItem> ordered, int x0, int y, int width) {
-      int gap = Dpi.S(8), height = Dpi.S(112), columns = TileColumns(width);
+      int gap = Dpi.S(8), height = Dpi.S(DeviceLook.TileHeight), columns = TileColumns(width);
       int tile = (width - gap * (columns - 1)) / columns;
       int column = 0;
       foreach (var item in ordered) {

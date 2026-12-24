@@ -155,10 +155,13 @@ namespace Volti {
       if (held.Count > 0 && (!Settings.QuietInGames || !Win32.UserBusy)) ReleaseHeld();
     }
 
-    // The automatic theme follows Windows light and dark mode.
+    // The automatic theme follows Windows light and dark mode, and the tray icons follow the taskbar.
     void OnUserPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e) {
       if (e.Category != Microsoft.Win32.UserPreferenceCategory.General || stopping) return;
-      Post(() => { if (Settings.ThemeAuto && Theme.Current.Name != Theme.SavedName) ReloadPreferences(); });
+      Post(() => {
+        if (Settings.ThemeAuto && Theme.Current.Name != Theme.SavedName) ReloadPreferences();
+        else tray.Update(DeviceCatalog.From(snapshot));
+      });
     }
 
     // Once the screen is free, shows the most urgent held notice whose device is still low and not charging.
