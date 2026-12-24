@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.2
 
 - Tray icons keep a contrast of at least 3:1 with the taskbar, light or dark, in every theme, and redraw when Windows switches mode.
 - Game tiles: the number leads and the device art moved to the top right corner, so they no longer overlap.
