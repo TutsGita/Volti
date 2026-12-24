@@ -16,6 +16,11 @@ namespace Volti {
       internal DeviceView Device;
     }
 
+    // The Windows 11 taskbar in dark and light mode.
+    internal static readonly Color DarkTaskbar = Color.FromArgb(32, 32, 32), LightTaskbar = Color.FromArgb(238, 238, 238);
+
+    static Color LevelColor(int percent, bool lightTaskbar) { return Theme.Legible(Theme.Battery(percent), lightTaskbar ? LightTaskbar : DarkTaskbar); }
+
     readonly Icon appIcon;
     readonly Action openPanel;
     readonly ContextMenuStrip menu;
@@ -26,6 +31,7 @@ namespace Volti {
     readonly NotifyIcon applicationIcon;
     Icon lowestImage;
     string lowestState;
+    bool lightTaskbar;
     DeviceView lowest;
     readonly bool customPreview = !AppInfo.HasSwitch("--no-tray-preview");
     DateTime lastOpen;
@@ -78,6 +84,7 @@ namespace Volti {
       var present = new HashSet<string>();
       bool anyVisible = false;
       bool lowestOnly = Settings.TrayLowestOnly;
+      lightTaskbar = Settings.TaskbarLight;
       foreach (var device in devices) {
         if (!ShowsInTray(device)) continue;
         present.Add(device.Id);
@@ -91,9 +98,9 @@ namespace Volti {
         entry.Device = device;
         string label = device.DisplayName + ": " + device.DisplayLevel;
         entry.Icon.Text = customPreview ? "" : (label.Length > 63 ? label.Substring(0, 63) : label);
-        string state = device.Kind + "|" + device.Percent + "|" + device.Charging + "|" + Theme.Current.Name + "|" + Settings.TrayIconStyle;
+        string state = device.Kind + "|" + device.Percent + "|" + device.Charging + "|" + Theme.Current.Name + "|" + Settings.TrayIconStyle + "|" + lightTaskbar;
         if (entry.State != state) {
-          var next = CreateIcon(device);
+          var next = CreateIcon(device, lightTaskbar);
           entry.Icon.Icon = next;
           if (entry.Image != null) entry.Image.Dispose();
           entry.Image = next;
@@ -127,9 +134,9 @@ namespace Volti {
     void UpdateLowest(DeviceView device, IList<DeviceView> devices) {
       if (hovered == applicationIcon && (device == null) != (lowest == null)) ClearPreview();
       lowest = device;
-      string state = device == null ? null : device.Percent + "|" + device.Charging + "|" + Theme.Current.Name + "|" + Settings.TrayIconStyle;
+      string state = device == null ? null : device.Percent + "|" + device.Charging + "|" + Theme.Current.Name + "|" + Settings.TrayIconStyle + "|" + lightTaskbar;
       if (state != lowestState) {
-        Icon next = device == null ? null : CreateLevelIcon(device.Percent, device.Charging);
+        Icon next = device == null ? null : CreateLevelIcon(device.Percent, device.Charging, lightTaskbar);
         applicationIcon.Icon = next ?? appIcon;
         if (lowestImage != null) lowestImage.Dispose();
         lowestImage = next;
@@ -143,9 +150,9 @@ namespace Volti {
       applicationIcon.Text = text.Length > 63 ? text.Substring(0, 62) + "…" : text;
     }
 
-    static Icon CreateLevelIcon(int percent, bool charging) {
+    static Icon CreateLevelIcon(int percent, bool charging, bool lightTaskbar) {
       string style = Settings.TrayIconStyle;
-      using (var bitmap = style == "number" ? DrawLevel(percent, charging) : DrawStyled(style, percent, charging, null)) {
+      using (var bitmap = style == "number" ? DrawLevel(percent, charging, lightTaskbar) : DrawStyled(style, percent, charging, null, lightTaskbar)) {
         IntPtr handle = bitmap.GetHicon();
         try { using (var source = Icon.FromHandle(handle)) return (Icon)source.Clone(); }
         finally { Win32.DestroyIcon(handle); }
@@ -153,8 +160,8 @@ namespace Volti {
     }
 
     // The single tray icon: the lowest percentage as a number over a level bar.
-    internal static Bitmap DrawLevel(int percent, bool charging) {
-      Color color = Theme.Battery(percent);
+    internal static Bitmap DrawLevel(int percent, bool charging, bool lightTaskbar = false) {
+      Color color = LevelColor(percent, lightTaskbar);
       var bitmap = new Bitmap(32, 32, PixelFormat.Format32bppArgb);
       {
         using (var g = Graphics.FromImage(bitmap)) {
@@ -179,8 +186,8 @@ namespace Volti {
 
     // Ring: an arc filled to the level around the device art (or the number, for the single icon).
     // Battery: a cell that fills up, with a bolt while charging.
-    internal static Bitmap DrawStyled(string style, int percent, bool charging, DeviceKind? kind) {
-      Color color = Theme.Battery(percent);
+    internal static Bitmap DrawStyled(string style, int percent, bool charging, DeviceKind? kind, bool lightTaskbar = false) {
+      Color color = LevelColor(percent, lightTaskbar);
       var bitmap = new Bitmap(32, 32, PixelFormat.Format32bppArgb);
       using (var g = Graphics.FromImage(bitmap)) {
         g.Clear(Color.Transparent);
@@ -240,7 +247,7 @@ namespace Volti {
     }
 
     // A device's own icon, in the chosen style. Without a percentage only the device art can show.
-    static Icon CreateIcon(DeviceView device) {
+    static Icon CreateIcon(DeviceView device, bool lightTaskbar) {
       string style = Settings.TrayIconStyle;
       Bitmap image;
       if (!device.HasPercent) {
@@ -249,8 +256,8 @@ namespace Volti {
           g.Clear(Color.Transparent);
           DeviceArt.Draw(g, device.Kind, Color.FromArgb(130, 132, 143), new Rectangle(0, 0, 32, 32));
         }
-      } else if (style == "number") image = DrawLevel(device.Percent, device.Charging);
-      else image = DrawStyled(style, device.Percent, device.Charging, device.Kind);
+      } else if (style == "number") image = DrawLevel(device.Percent, device.Charging, lightTaskbar);
+      else image = DrawStyled(style, device.Percent, device.Charging, device.Kind, lightTaskbar);
       using (var bitmap = image) {
         IntPtr handle = bitmap.GetHicon();
         try { using (var source = Icon.FromHandle(handle)) return (Icon)source.Clone(); }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Tray icons keep a contrast of at least 3:1 with the taskbar, light or dark, in every theme, and redraw when Windows switches mode.
+- Game tiles: the number leads and the device art moved to the top right corner, so they no longer overlap.
+- Mixing desk: names take up to two lines instead of being cut, and the default window is 24 px taller so the whole 24 h chart shows.
+- The line under the tabs is continuous, and Detect devices is a quiet button unless the monitor is stopped.
+- The panel keeps only a title-bar-sized logo in memory instead of the full 1254 px image.
+
 ## 1.1.1
 
 - The Mixing desk channels are shorter (224 px), so the selected device's 24 h chart shows in the default window without scrolling.

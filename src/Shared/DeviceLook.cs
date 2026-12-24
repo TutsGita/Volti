@@ -32,6 +32,7 @@ namespace Volti {
   // Painters for the three layouts. Shared so the tray preview can match the panel.
   static class DeviceLook {
     internal static readonly Font BigFont = UiFont.Semibold(20f);
+    internal static readonly Font WordFont = UiFont.Semibold(13f);
     internal static readonly Font NumberFont = UiFont.Semibold(11f);
     internal static readonly Font NameFont = UiFont.Semibold(9.5f);
     internal static readonly Font SmallFont = new Font("Segoe UI", 8.5f);
@@ -116,12 +117,15 @@ namespace Volti {
         Glyphs.Draw(g, mark, new Rectangle(x + size.Width + gap, numberBox.Y + (numberBox.Height - glyph) / 2, glyph, glyph), tint);
       }
 
-      // Foot: icon and short name.
+      // Foot: icon and short name, on up to two lines.
       int icon = Dpi.S(20);
-      var nameBox = new Rectangle(b.X + Dpi.S(3), b.Bottom - Dpi.S(26), b.Width - Dpi.S(6), Dpi.S(18));
+      int line = Dpi.S(15);
+      var nameBox = new Rectangle(b.X + Dpi.S(1), b.Bottom - Dpi.S(8) - line * 2, b.Width - Dpi.S(2), line * 2);
       var iconBox = new Rectangle(b.X + (b.Width - icon) / 2, nameBox.Y - Dpi.S(4) - icon, icon, icon);
       DeviceArt.Draw(g, m.Kind, m.Stale ? muted : tint, iconBox);
-      TextRenderer.DrawText(g, m.ShortName, SmallFont, nameBox, look.Selected || look.Focus ? p.Ink : muted, Center);
+      var lines = SplitName(m.ShortName, s => TextRenderer.MeasureText(g, s, SmallFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width, nameBox.Width - Dpi.S(6));
+      for (int i = 0; i < lines.Length; i++)
+        TextRenderer.DrawText(g, lines[i], SmallFont, new Rectangle(nameBox.X, nameBox.Y + i * line, nameBox.Width, line), look.Selected || look.Focus ? p.Ink : muted, Center);
 
       // The meter between them.
       var meter = new Rectangle(b.X + pad + Dpi.S(4), numberBox.Bottom + Dpi.S(8), b.Width - (pad + Dpi.S(4)) * 2, iconBox.Y - Dpi.S(12) - numberBox.Bottom - Dpi.S(8));
@@ -162,7 +166,27 @@ namespace Volti {
           }
     }
 
+    // Up to two lines for a channel's name, broken between words.
+    internal static string[] SplitName(string name, Func<string, int> measure, int width) {
+      if (measure(name) <= width) return new[] { name };
+      var words = name.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+      if (words.Length < 2) return new[] { name };
+      string first = words[0];
+      int next = 1;
+      while (next < words.Length - 1 && measure(first + " " + words[next]) <= width) first += " " + words[next++];
+      return new[] { first, string.Join(" ", words, next, words.Length - next) };
+    }
+
     // ---- B: game tiles. Icon, big number, name, one line of status and a bar along the foot.
+
+    // The number leads on the left; the device art sits in the top right corner, with the bolt or alert beside it.
+    internal const int TileHeight = 104;
+    internal static Rectangle TileIcon(Rectangle b) { return new Rectangle(b.Right - Dpi.S(34), b.Y + Dpi.S(14), Dpi.S(20), Dpi.S(20)); }
+    // The big font, or a smaller one for words such as "Medium" that would be cut in a narrow window.
+    internal static Font TileFont(string level, int width) {
+      return TextRenderer.MeasureText(level, BigFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width <= width ? BigFont : WordFont;
+    }
+    internal static Rectangle TileNumber(Rectangle b) { return new Rectangle(b.X + Dpi.S(14), b.Bottom - Dpi.S(87), b.Width - Dpi.S(78), Dpi.S(34)); }
 
     internal static void PaintTile(Graphics g, Rectangle b, FrameModel m, ThemeInfo p, Color accent, FrameLook look) {
       g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -172,18 +196,19 @@ namespace Volti {
       Color card = CardColor(m, p, look);
       using (var shape = GraphicsExtensions.RoundedPath(b, radius, true, true))
       using (var brush = new SolidBrush(card)) g.FillPath(brush, shape);
-      int pad = Dpi.S(14), icon = Dpi.S(20);
-      DeviceArt.Draw(g, m.Kind, tint, new Rectangle(b.X + pad, b.Y + Dpi.S(12), icon, icon));
+      int pad = Dpi.S(14);
+      Rectangle art = TileIcon(b);
+      DeviceArt.Draw(g, m.Kind, tint, art);
       Glyph mark = Mark(m);
-      if (mark != Glyph.None) Glyphs.Draw(g, mark, new Rectangle(b.Right - pad - Dpi.S(14), b.Y + Dpi.S(14), Dpi.S(14), Dpi.S(14)), tint);
+      if (mark != Glyph.None) Glyphs.Draw(g, mark, new Rectangle(art.X - Dpi.S(20), art.Y + Dpi.S(3), Dpi.S(14), Dpi.S(14)), tint);
 
       int x = b.X + pad, width = b.Width - pad * 2;
       int barY = b.Bottom - Dpi.S(10);
       var sub = new Rectangle(x, barY - Dpi.S(8) - Dpi.S(16), width, Dpi.S(16));
       var name = new Rectangle(x, sub.Y - Dpi.S(19), width, Dpi.S(19));
-      var big = new Rectangle(x, name.Y - Dpi.S(34), width, Dpi.S(34));
       string level = m.Steps > 0 || m.Fill < 0 ? m.Level : m.Fill + "%";
-      TextRenderer.DrawText(g, level, BigFont, big, m.Low ? tint : p.Ink, Bottom);
+      var number = TileNumber(b);
+      TextRenderer.DrawText(g, level, TileFont(level, number.Width), number, m.Low ? tint : p.Ink, Bottom);
       TextRenderer.DrawText(g, m.Name, NameFont, name, p.Ink, Left);
       TextRenderer.DrawText(g, m.Sub, SmallFont, sub, muted, Left);
 
@@ -319,7 +344,7 @@ namespace Volti {
       switch (layout) {
         case Layouts.Mixer: return new Size(Dpi.S(320), Dpi.S(72));
         case Layouts.Board: return new Size(Dpi.S(420), Dpi.S(60));
-        default: return new Size(Dpi.S(240), Dpi.S(112));
+        default: return new Size(Dpi.S(240), Dpi.S(TileHeight));
       }
     }
 

@@ -69,17 +69,20 @@ namespace Volti {
     internal static string ThemeLight { get { return ReadString("ThemeLight", "White"); } set { Write("ThemeLight", value); } }
 
     // True when Windows apps use light mode.
-    internal static bool WindowsLight {
-      get {
-        try {
-          using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
-            return key != null && Convert.ToInt32(key.GetValue("AppsUseLightTheme", 0)) != 0;
-        } catch (SecurityException) { return false; }
-          catch (IOException) { return false; }
-          catch (UnauthorizedAccessException) { return false; }
-          catch (FormatException) { return false; }
-          catch (InvalidCastException) { return false; }
-      }
+    internal static bool WindowsLight { get { return UsesLight("AppsUseLightTheme"); } }
+
+    // True when the taskbar is light. Windows sets it apart from the app mode.
+    internal static bool TaskbarLight { get { return UsesLight("SystemUsesLightTheme"); } }
+
+    static bool UsesLight(string name) {
+      try {
+        using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+          return key != null && Convert.ToInt32(key.GetValue(name, 0)) != 0;
+      } catch (SecurityException) { return false; }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+        catch (FormatException) { return false; }
+        catch (InvalidCastException) { return false; }
     }
 
     // Per-device preferences are keyed by a hash so that identifiers with registry-hostile characters work.

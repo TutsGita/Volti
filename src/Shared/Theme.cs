@@ -90,6 +90,27 @@ namespace Volti {
     // Red at 0 %, yellow at 50 % and green at 100 %, in the current theme's colours.
     internal static Color Battery(int percent) { return Current.Battery(percent); }
 
+    // WCAG contrast ratio, from 1 (same) to 21 (black on white).
+    internal static double Contrast(Color a, Color b) {
+      double x = Luminance(a), y = Luminance(b);
+      return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
+    static double Luminance(Color c) { return 0.2126 * Linear(c.R) + 0.7152 * Linear(c.G) + 0.0722 * Linear(c.B); }
+
+    static double Linear(byte channel) {
+      double v = channel / 255.0;
+      return v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
+    }
+
+    // The colour itself, or the nearest shade of it that reaches 3:1 on the ground.
+    internal static Color Legible(Color color, Color ground) {
+      Color end = Luminance(ground) > 0.18 ? Color.Black : Color.White;
+      Color result = color;
+      for (int step = 1; step <= 20 && Contrast(result, ground) < 3; step++) result = Mix(color, end, step / 20f);
+      return result;
+    }
+
     internal static Color Mix(Color a, Color b, float t) {
       return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
     }

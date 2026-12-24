@@ -98,6 +98,10 @@ namespace Volti {
         if (radius > 0) g.FillRoundedRectangle(back, bounds, radius);
         else using (var b = new SolidBrush(back)) g.FillRectangle(b, ClientRectangle);
       }
+      // Straight on the window ground a secondary button is nearly the same shade on light themes.
+      if (Style == ButtonStyle.Secondary && ParentBack == Theme.Surface) g.DrawRoundedRectangle(Theme.Mix(Theme.Card, Theme.Ink, 0.24f), bounds, radius);
+      // The tab covers the bar's bottom line, so it draws its own stretch of it.
+      if (Style == ButtonStyle.Tab) using (var pen = new Pen(Theme.Line)) g.DrawLine(pen, 0, Height - 1, Width, Height - 1);
       if (Style == ButtonStyle.Tab && Selected)
         using (var b = new SolidBrush(Theme.Accent)) g.FillRoundedRectangle(b, Dpi.S(10), Height - Dpi.S(3), Width - Dpi.S(20), Dpi.S(3), Dpi.S(3));
 

@@ -37,6 +37,7 @@ Segoe UI family only (ships with Windows). `UiFont.Semibold` uses Segoe UI Semib
 | --- | --- | --- |
 | Page title | Semibold | 16 |
 | Tile number | Semibold | 20 |
+| Tile level word that does not fit at 20 | Semibold | 13 |
 | Detail level | Semibold | 18 |
 | Channel number, board time and level | Semibold | 11 |
 | Detail name | Semibold | 11 |
@@ -54,17 +55,17 @@ Labels and section titles are sentence case, never upper case with tracking.
 
 Shared by the panel and the tray so the preview matches the panel. `FrameModel` (`src/Shared/FrameModel.cs`) carries what any layout shows: name, short name, level, connection, one-line status (`Sub`), when it runs out (`Ends`, `EndsIn`, `EndsAt`), `DeviceStatus` and the alert flags.
 
-- **Channel strip** (`PaintStrip`): 50-76 px wide, 224 px tall, 7 px radius. Peak LED (7 px) on top, number with bolt or alert glyph, a 20-segment meter whose lit cells take the colour of the level they stand for (red at the foot, green at the top), then the device art and short name. Approximate levels get four tick marks. Charging: one brighter cell climbs the lit part.
-- **Tile** (`PaintTile`): 112 px tall in two columns (three from 600 px), 8 px radius. Device art top left, bolt or alert top right, number at 20 pt, name, status line, and a 4 px bar along the foot. No reading: a 64 px full-width outlined tile.
+- **Channel strip** (`PaintStrip`): 50-76 px wide, 224 px tall, 7 px radius. Peak LED (7 px) on top, number with bolt or alert glyph, a 20-segment meter whose lit cells take the colour of the level they stand for (red at the foot, green at the top), then the device art and the short name on up to two lines. Approximate levels get four tick marks. Charging: one brighter cell climbs the lit part.
+- **Tile** (`PaintTile`): 104 px tall in two columns (three from 600 px), 8 px radius. Number at 20 pt top left, device art top right with the bolt or alert beside it, name, status line, and a 4 px bar along the foot. No reading: a 64 px full-width outlined tile.
 - **Board row** (`PaintBoardRow`): 54 px rows under a 32 px column header on one card; columns are runs-out time (68 px), device, level (50 px) and status label (88 px). Rows that need attention get a tint and a 3 px bar on the left. Sorted by run-out time, then charging, learning, approximate and no reading. Header and rows each paint their slice of the card, like setting groups.
 - **Status label** (`PaintChip`): 20 px, 4 px radius. Critical is solid in the level colour; OK, Low and Charging are soft (`Mix(Card, level, 0.18)` with level-colour text); Learning is neutral; Offline is outlined only.
 - **Outlines**, by priority: keyboard focus (2 px accent), critical (pulsing level colour), selected (`Mix(Card, Ink, 0.45)`), lowest device (level colour), no reading (dashed), hover.
-- **Tray preview** (`PaintPreview`): mixer → a channel on its side (320 × 72) with a horizontal LED row; tiles → one tile (240 × 112); board → one row on a card (420 × 60).
+- **Tray preview** (`PaintPreview`): mixer → a channel on its side (320 × 72) with a horizontal LED row; tiles → one tile (240 × 104); board → one row on a card (420 × 60).
 - **Thumbnails** (`PaintThumbnail`): text-less schematics of each layout with fixed sample levels, for the chooser, the Appearance cards and the theme tiles.
 
 ## Tray icons
 
-`Settings.TrayIconStyle`: **ring** (default; device art inside a 3.5 px arc filled to the level, a dot while charging; the single icon shows the number), **number** (the number over a level bar) or **battery** (a cell that fills up, white bolt while charging). Devices without a percentage always show their art in grey.
+`Settings.TrayIconStyle`: **ring** (default; device art inside a 3.5 px arc filled to the level, a dot while charging; the single icon shows the number), **number** (the number over a level bar) or **battery** (a cell that fills up, white bolt while charging). Devices without a percentage always show their art in grey. The level colour is shaded by `Theme.Legible` until it reaches 3:1 on the Windows taskbar, which is light or dark on its own (`SystemUsesLightTheme`).
 
 ## Motion
 
@@ -72,7 +73,7 @@ Two moments: the charging sweep (one bright LED climbing the meter, or a band al
 
 ## Components
 
-- **Buttons** (`FlatButton`): 34 px, 6 px radius. Primary = accent fill; Secondary = `Mix(Card, Ink, 0.06)`; Subtle = transparent until hover or selected.
+- **Buttons** (`FlatButton`): 34 px, 6 px radius. Primary = accent fill, at most one per page (Detect devices is Secondary while the monitor runs); Secondary = `Mix(Card, Ink, 0.06)`, with a hairline when it sits straight on the ground; Subtle = transparent until hover or selected.
 - **Toggle**: 46 × 26 pill, accent when on.
 - **Segmented** (icon style, dark/light filter): 32 px track `Mix(ground, Ink, 0.07)`, selected option filled with the accent; arrow keys move the choice.
 - **Layout card**: full (chooser: thumbnail, title, description, 108 px) or compact (Appearance: thumbnail and title); accent outline and check badge when selected.
