@@ -4,7 +4,7 @@ The code of the versions before 2.0 is not in this repository.
 
 ## 2.0.0
 
-- New program, written in Rust. Next to the clock it used 1.3 MB of memory, against 9.1 MB of 1.1.2 on the same PC.
+- New program, written in Rust. Next to the clock it used 1.3 MB of memory, against 9 MB of 1.1.2 on the same PC.
 - One window instead of a panel: a list that opens next to the clock, grows with the devices and scrolls when there are many. The top line says what to do: "Charge the G915 TKL today".
 - Each device shows until when its battery lasts at your pace.
 - Warnings at the limit of each device and once more at 5%, even over a full-screen game.

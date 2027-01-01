@@ -80,8 +80,8 @@ O programa não tem assinatura paga, então o Windows pode mostrar "editor desco
 
 | Memória | Volti 1.1.2 | Volti 2.0 |
 | --- | --- | --- |
-| Só perto do relógio | 9,1 MB | **1,3 MB** |
-| Com a janela aberta | 22 MB | **4 a 5 MB** |
+| Só perto do relógio | 9 MB | **1,3 MB** |
+| Com a janela aberta | 22 MB | **4 MB** |
 
 Medido em janeiro de 2027 num Windows 11, duas vezes cada versão, com um mouse e um headset.
 

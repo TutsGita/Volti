@@ -80,8 +80,8 @@ The program has no paid signature, so Windows may say "unknown publisher" the fi
 
 | Memory | Volti 1.1.2 | Volti 2.0 |
 | --- | --- | --- |
-| Only next to the clock | 9.1 MB | **1.3 MB** |
-| With the window open | 22 MB | **4 to 5 MB** |
+| Only next to the clock | 9 MB | **1.3 MB** |
+| With the window open | 22 MB | **4 MB** |
 
 Measured in January 2027 on Windows 11, twice for each version, with one mouse and one headset.
 
