@@ -35,6 +35,9 @@ Check 'starts with Windows' ((Value $run 'Volti') -eq "`"$app\Volti.exe`" --back
 Check 'start menu' (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Volti\Volti.lnk")
 Start-Process "$app\Volti.exe" '--background'; Start-Sleep 4
 Check 'runs' ((Running).Count -eq 1)
+Check 'installs over itself while it runs' ((Install $Setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART') -eq 0)
+Check 'closed the one that was running' ((Running).Count -eq 0)
+Start-Process "$app\Volti.exe" '--background'; Start-Sleep 4
 Uninstall
 Check 'the uninstaller closes it' ((Running).Count -eq 0)
 Check 'the uninstaller removes it' (!(Test-Path "$app\Volti.exe") -and !(Test-Path $uninstall))
@@ -58,6 +61,8 @@ if ($Old) {
   [IO.File]::WriteAllText("$env:LOCALAPPDATA\Volti\battery-log.json", $log)
   Start-Process "$app\Volti.exe" '--background'; Start-Sleep 4
   Check 'the old one runs' ((Running).Count -eq 1)
+  Start-Process "$app\Volti.UI.exe"; Start-Sleep 4
+  Check 'with its window open' (@(Get-Process Volti.UI -ErrorAction SilentlyContinue).Count -eq 1)
   # The same words that Volti 1.1.2 gives to the installer.
   $words = "/SILENT /CLOSEAPPLICATIONS /NORESTART /SUPPRESSMSGBOXES /VOLTIUPDATE /DIR=`"$app`""
   Check 'updates with the old one open' ((Install $Setup $words) -eq 0)

@@ -96,6 +96,14 @@ Type: filesandordirs; Name: "{localappdata}\Volti\update"
 [Code]
 const
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
+  EventModifyState = 2;
+
+function OpenEvent(Access: Cardinal; Inherit: Boolean; Name: String): THandle;
+  external 'OpenEventW@kernel32.dll stdcall';
+function SetEvent(Event: THandle): Boolean;
+  external 'SetEvent@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): Boolean;
+  external 'CloseHandle@kernel32.dll stdcall';
 
 function HasSwitch(Name: String): Boolean;
 var
@@ -115,6 +123,23 @@ end;
 function IsPortableUpdate: Boolean;
 begin
   Result := HasSwitch('/PORTABLEUPDATE');
+end;
+
+// Volti 1.x does not close when Windows asks it to, as Setup does next. It listens to this signal.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Event: THandle;
+  I: Integer;
+begin
+  Result := '';
+  Event := OpenEvent(EventModifyState, False, 'Local\Volti.03.UpdateExit');
+  if Event <> 0 then begin
+    SetEvent(Event);
+    CloseHandle(Event);
+    for I := 1 to 100 do
+      if CheckForMutexes('Local\Volti.App') then
+        Sleep(100);
+  end;
 end;
 
 // Takes out "start with Windows" only when it starts this copy.
