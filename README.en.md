@@ -26,10 +26,6 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/device-en-dark.webp"><img src="docs/device-en-light.webp" alt="Every device, your way. Pick when to be warned, its name and whether it sits by the clock." width="406"></picture>
 </p>
 
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/themes-en-dark.webp"><img src="docs/themes-en-light.webp" alt="Eight themes. Or match your Windows, light or dark." width="816"></picture>
-</p>
-
 ## Devices
 
 | Device | How Volti reads it | Checked |

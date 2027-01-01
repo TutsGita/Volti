@@ -26,10 +26,6 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/device-pt-dark.webp"><img src="docs/device-pt-light.webp" alt="Cada aparelho do seu jeito. Escolha quando avisar, o nome e se ele fica perto do relógio." width="406"></picture>
 </p>
 
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/themes-pt-dark.webp"><img src="docs/themes-pt-light.webp" alt="Oito temas. Ou igual ao seu Windows, claro ou escuro." width="816"></picture>
-</p>
-
 ## Aparelhos
 
 | Aparelho | Como o Volti lê | Conferido |
