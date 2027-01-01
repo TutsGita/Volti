@@ -1,0 +1,51 @@
+[package]
+name = "volti"
+version = "2.0.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "Battery level of wireless devices beside the Windows clock"
+repository = "https://github.com/TutsGita/Volti"
+publish = false
+
+[[bin]]
+name = "Volti"
+path = "src/main.rs"
+
+[features]
+# Sample devices and separate settings, for screenshots and screen tests.
+demo = []
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = "s"
+
+[dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_System_Threading",
+  "Win32_System_Registry",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_IO",
+  "Win32_System_Time",
+  "Win32_System_SystemInformation",
+  "Win32_Globalization",
+  "Win32_Networking_WinHttp",
+  "Win32_Security",
+  "Win32_Security_Cryptography",
+  "Win32_Storage_FileSystem",
+  "Win32_Devices_DeviceAndDriverInstallation",
+  "Win32_Devices_HumanInterfaceDevice",
+  "Win32_Devices_Properties",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_Controls",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Input_XboxController",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }

@@ -1,0 +1,14 @@
+name: Problema ou ideia / Problem or idea
+description: Algo no Volti não funciona ou pode melhorar. / Something in Volti does not work or could be better.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu e o que você esperava? / What happened and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão do Volti e do Windows / Volti and Windows version
+      placeholder: Volti 2.0.0, Windows 11

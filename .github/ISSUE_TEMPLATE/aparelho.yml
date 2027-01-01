@@ -1,0 +1,65 @@
+name: Meu aparelho / My device
+description: Ele não aparece, mostra o nível errado ou funcionou. / It does not show up, shows a wrong level, or works.
+title: "[Aparelho] "
+labels: [aparelho]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Pode escrever em português ou inglês. Não cole número de série nem dados pessoais.
+        You can write in Portuguese or English. Please do not paste serial numbers or personal data.
+  - type: dropdown
+    id: result
+    attributes:
+      label: O que aconteceu? / What happened?
+      options:
+        - Não aparece / It does not show up
+        - Aparece sem nível ou com nível errado / No level or a wrong one
+        - Funcionou / It works
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Marca e modelo / Brand and model
+      placeholder: Logitech G305
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Como está ligado? / How is it connected?
+      options:
+        - Receptor USB / USB receiver
+        - Bluetooth
+        - Cabo / Cable
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: O Windows mostra a bateria dele? / Does Windows show its battery?
+      description: Configurações > Bluetooth e dispositivos. / Settings > Bluetooth & devices.
+      options:
+        - Não sei / I do not know
+        - Sim / Yes
+        - Não / No
+  - type: input
+    id: ids
+    attributes:
+      label: Identificação do receptor, se souber / Receiver id, if you know it
+      description: |
+        Gerenciador de Dispositivos > o aparelho > Detalhes > IDs de hardware. Basta a parte VID e PID.
+        Device Manager > the device > Details > Hardware Ids. Only the VID and PID part.
+      placeholder: VID_046D&PID_C53F
+  - type: input
+    id: version
+    attributes:
+      label: Versão do Volti e do Windows / Volti and Windows version
+      placeholder: Volti 2.0.0, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Mais alguma coisa? / Anything else?
