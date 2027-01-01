@@ -388,6 +388,13 @@ fn save(c: &mut Canvas, path: &std::path::Path) {
     std::fs::write(path, out).unwrap();
 }
 
+/// The sample controller has no name of its own.
+fn translate(m: &mut Model, lang: Lang) {
+    for s in m.status.iter_mut().filter(|s| s.name == "Controle") {
+        s.name = lang.kind(s.kind).into();
+    }
+}
+
 /// Writes pictures of every state when VOLTI_PICTURES names a folder.
 #[test]
 fn pictures() {
@@ -399,9 +406,7 @@ fn pictures() {
         each_state(lang, |name, m, page, open| {
             for (kind, theme) in [("dark", m.theme), ("light", THEMES[themes::LIGHT])] {
                 let mut m = Model { theme, status: m.status.clone(), ..*m };
-                for s in m.status.iter_mut().filter(|s| s.name == "Controle") {
-                    s.name = lang.kind(s.kind).into();
-                }
+                translate(&mut m, lang);
                 let (mut c, l) = render(&m, page, open, 2.);
                 // In the window the name is a text box of Windows.
                 for i in l.items.iter().filter(|i| i.kind == Control::Edit) {
@@ -414,9 +419,13 @@ fn pictures() {
     }
     let s = Settings::default();
     for (i, t) in THEMES.iter().enumerate() {
-        let mut m = model(&s, five(), Lang::Pt);
-        m.theme = *t;
-        save(&mut render(&m, Page::Main, None, 2.).0, &folder.join(format!("theme-{i}.bmp")));
+        for lang in LANGS {
+            let mut m = model(&s, five(), lang);
+            m.theme = *t;
+            translate(&mut m, lang);
+            let name = format!("{}-theme-{i}.bmp", lang.code());
+            save(&mut render(&m, Page::Main, None, 2.).0, &folder.join(name));
+        }
     }
     let mut m = model(&s, usual(), Lang::Pt);
     m.update = &ready;
@@ -435,12 +444,31 @@ fn pictures() {
     notice(&mut c, &low, &THEMES[0], Lang::Pt);
     save(&mut c, &folder.join("notice.bmp"));
 
-    // For the page on GitHub: the card over games and the icons beside the clock.
-    let low = [Low { kind: Headset, name: "Quantum 650".into(), reading: percent(5) }];
-    let r = notice_area(1).pixels(2.);
+    // For the page on GitHub: the list and the devices enlarged, white on black.
     for (kind, theme) in [("dark", THEMES[0]), ("light", THEMES[themes::LIGHT])] {
         for lang in LANGS {
-            let mut c = Canvas::new(r.right, r.bottom, 2.).unwrap();
+            let mut m = model(&s, five(), lang);
+            m.theme = theme;
+            translate(&mut m, lang);
+            let name = format!("{}-large-{kind}.bmp", lang.code());
+            save(&mut render(&m, Page::Main, None, 4.).0, &folder.join(name));
+        }
+    }
+    for (kind, word) in KINDS {
+        for level in [12, 25, 39, 50, 64, 82, 89] {
+            let mut c = Canvas::new(520, 520, 20.).unwrap();
+            c.clear(0);
+            art::draw(&mut c, kind, Rect::new(1., 1., 24., 24.), Some(level), 1.4, 0xFFFFFF);
+            save(&mut c, &folder.join(format!("device-{word}-{level}.bmp")));
+        }
+    }
+
+    // The card over games and the icons beside the clock.
+    let low = [Low { kind: Headset, name: "Quantum 650".into(), reading: percent(5) }];
+    let r = notice_area(1).pixels(4.);
+    for (kind, theme) in [("dark", THEMES[0]), ("light", THEMES[themes::LIGHT])] {
+        for lang in LANGS {
+            let mut c = Canvas::new(r.right, r.bottom, 4.).unwrap();
             notice(&mut c, &low, &theme, lang);
             save(&mut c, &folder.join(format!("{}-notice-{kind}.bmp", lang.code())));
         }

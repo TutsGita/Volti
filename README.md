@@ -1,82 +1,96 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/hero-pt-dark.png">
-    <img src="docs/hero-pt-light.png" alt="Volti: a bateria de tudo que é sem fio, ao lado do relógio. A janela lista teclado, mouse, controle, fones e headset com o nível de cada um." width="100%">
-  </picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/hero-pt-dark.webp"><img src="docs/hero-pt-light.webp" alt="Volti. Tudo sem fio. Nada sem bateria. A janela do Volti ao lado do relógio do Windows lista teclado, mouse, controle, fones e headset, com o nível de cada um." width="816"></picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/TutsGita/Volti/releases/latest"><img src="docs/download-pt.png" alt="Baixar para Windows" width="214"></a>
+  O Volti mostra a bateria de tudo que é sem fio ao lado do relógio do Windows<br>e diz o que carregar primeiro.
 </p>
 
 <p align="center">
-  <a href="https://github.com/TutsGita/Volti/releases/latest"><img alt="Versão" src="https://img.shields.io/github/v/release/TutsGita/Volti?label=vers%C3%A3o&color=8A5CF5"></a>
-  <img alt="Windows 10 e 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-3d6fb6">
-  <a href="LICENSE"><img alt="Licença AGPL-3.0" src="https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-5b6470"></a>
+  <a href="https://github.com/TutsGita/Volti/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/download-pt-dark.webp"><img src="docs/download-pt-light.webp" alt="Baixar para Windows" width="248"></picture></a>
 </p>
 
 <p align="center">
-  <a href="#baixar">Baixar</a> · <a href="#aparelhos">Aparelhos</a> · <a href="#como-usar">Como usar</a> · <a href="README.en.md">English</a>
+  Grátis e de código aberto, para Windows 10 e 11<br>
+  <a href="#aparelhos">Aparelhos</a> · <a href="#como-usar">Como usar</a> · <a href="#privacidade">Privacidade</a> · <a href="README.en.md">English</a>
 </p>
 
 <br>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/notice-pt-dark.png">
-  <img src="docs/notice-pt-light.png" alt="Aviso do Volti: Quantum 650 com 5%. Carregue agora." width="332" align="left" hspace="12">
-</picture>
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/lasts-pt-dark.webp"><img src="docs/lasts-pt-light.webp" alt="Diz até quando dura. O Volti aprende o seu ritmo e mostra até que dia vai cada bateria: Galaxy Buds2 até sábado, Quantum 650 até quinta." width="816"></picture>
+</p>
 
-### Avisa antes de acabar
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/game-pt-dark.webp"><img src="docs/game-pt-light.webp" alt="Avisa até dentro do jogo. Com 5%, o aviso aparece por cima do jogo, sem roubar o clique." width="406"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/device-pt-dark.webp"><img src="docs/device-pt-light.webp" alt="Cada aparelho do seu jeito. Escolha quando avisar, o nome e se ele fica perto do relógio." width="406"></picture>
+</p>
 
-Você escolhe o limite de cada aparelho. Com 5%, o aviso aparece até dentro do jogo, sem roubar o clique.
-
-<br clear="left">
-
-O Volti também aprende o seu ritmo de uso e mostra até quando cada bateria dura: "até quinta", "cerca de 2 semanas".
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/themes-pt-dark.webp"><img src="docs/themes-pt-light.webp" alt="Oito temas. Ou igual ao seu Windows, claro ou escuro." width="816"></picture>
+</p>
 
 ## Aparelhos
 
-| Aparelho | Como o Volti lê | Situação |
+| Aparelho | Como o Volti lê | Conferido |
 | --- | --- | --- |
-| DELUX M800 Mini | Receptor USB | **Conferido em aparelho real** |
-| JBL Quantum 650 | Receptor USB | **Conferido em aparelho real** |
-| Fones, caixas, teclados e mouses Bluetooth | Bateria que o aparelho informa ao Windows | Aguardando confirmação |
-| Logitech | Unifying, Bolt, Lightspeed, cabo e Bluetooth | Aguardando confirmação |
-| PlayStation: DualShock 4 e DualSense | Cabo ou Bluetooth | Aguardando confirmação |
-| Xbox e outros controles XInput | Nível aproximado: vazio, baixo, médio ou cheio | Aguardando confirmação |
-| Razer | Pelo Synapse 3 ou 4 aberto | Aguardando confirmação |
-| HyperX Cloud Stinger 2, Stinger Core e Pulsefire Haste 2 | Receptor USB | Aguardando confirmação |
-| JBL Quantum 910 | Receptor USB | Aguardando confirmação |
-| Attack Shark R1, X6, X11 e X11 SE, DELUX M600 Pro, Rapoo MT760 Mini | Receptor USB | Aguardando confirmação |
+| **DELUX M800 Mini** | Receptor USB | **Sim** |
+| **JBL Quantum 650** | Receptor USB | **Sim** |
+| Fones, caixas, teclados e mouses Bluetooth | Bateria informada ao Windows | Ainda não |
+| Logitech | Receptor, cabo ou Bluetooth | Ainda não |
+| PlayStation: DualShock 4 e DualSense | Cabo ou Bluetooth | Ainda não |
+| Xbox e outros controles XInput | Nível aproximado | Ainda não |
+| Razer | Com o Synapse 3 ou 4 aberto | Ainda não |
+| HyperX Cloud Stinger 2, Stinger Core e Pulsefire Haste 2 | Receptor USB | Ainda não |
+| JBL Quantum 910 | Receptor USB | Ainda não |
+| Attack Shark R1, X6, X11 e X11 SE | Receptor USB | Ainda não |
+| DELUX M600 Pro e Rapoo MT760 Mini | Receptor USB | Ainda não |
 
-"Aguardando confirmação" quer dizer que a leitura passa nos testes com dados gravados, mas ninguém a conferiu ainda com o aparelho na mão. O HyperX Cloud Stinger original, de PS4, aparece na lista sem o nível da bateria.
+"Sim" é leitura conferida com o aparelho na mão. "Ainda não" é leitura que passa nos testes com dados gravados e espera a confirmação de quem tem um. O HyperX Cloud Stinger original, de PS4, aparece na lista sem o nível da bateria.
 
-Tem um desses? [Conte se funcionou](https://github.com/TutsGita/Volti/issues/new/choose). O seu não aparece? [Use o mesmo formulário](https://github.com/TutsGita/Volti/issues/new/choose).
+**Tem um desses, ou o seu não aparece?** [Conte aqui](https://github.com/TutsGita/Volti/issues/new/choose).
 
 ## Como usar
 
-1. Baixe o **Setup** e instale. Não pede administrador.
+1. [Baixe o Setup](https://github.com/TutsGita/Volti/releases/latest) e instale. Não pede administrador.
 2. Ligue seus aparelhos. Eles aparecem sozinhos perto do relógio.
-3. Clique no ícone para abrir a lista. Clique num aparelho para escolher quando avisar, trocar o nome ou tirar o ícone.
+3. Clique no ícone para abrir a lista, e num aparelho para mudar as opções dele.
 
-Nos **Ajustes** ficam o início com o Windows, os avisos, o tipo de ícone, os oito temas e o idioma: português, inglês ou chinês. A janela funciona inteira pelo teclado e com leitor de tela.
+O ícone não apareceu? Procure na setinha ao lado do relógio e arraste para fora. A janela funciona inteira pelo teclado e com leitor de tela, em português, inglês e chinês.
 
-Se o ícone não aparecer, procure na setinha ao lado do relógio e arraste para fora.
+## Privacidade
 
-## Baixar
+Sem conta, sem anúncio e sem telemetria. O nível dos aparelhos fica no seu computador. O Volti só usa a internet para procurar uma versão nova aqui no GitHub, no máximo uma vez por dia, quando você abre a janela. Ele nunca instala sem o seu clique.
 
-| Arquivo | Para quem |
-| --- | --- |
-| [`Volti-x.y.z-Setup.exe`](https://github.com/TutsGita/Volti/releases/latest) | Instala para o seu usuário e se atualiza quando você pedir |
-| [`Volti-x.y.z-portable.zip`](https://github.com/TutsGita/Volti/releases/latest) | Sem instalar: extraia a pasta e abra `Volti.exe` |
+## Mais detalhes
 
-Precisa de Windows 10 (versão 1607 ou mais nova) ou 11, de 64 bits.
+<details>
+<summary><b>O Windows avisou "editor desconhecido"</b></summary>
+<br>
 
-O programa não tem assinatura paga, então o Windows pode mostrar "editor desconhecido" na primeira vez. Para conferir o arquivo, compare o SHA-256 dele com o `SHA256SUMS.txt` da mesma página.
+O programa não tem assinatura paga, então o Windows pode mostrar esse aviso na primeira vez. Para conferir o arquivo, compare o SHA-256 dele com o `SHA256SUMS.txt` da [página da versão](https://github.com/TutsGita/Volti/releases/latest).
 
-**Já usa o Volti 1?** Atualize pelo próprio programa. Nomes, limites e início com o Windows continuam. Saem os três layouts, o gráfico de 24 horas e parte dos temas.
+</details>
 
-## Leve
+<details>
+<summary><b>Usar sem instalar</b></summary>
+<br>
+
+Baixe o `portable.zip` na [página da versão](https://github.com/TutsGita/Volti/releases/latest), extraia a pasta e abra `Volti.exe`. Precisa de Windows 10 (versão 1607 ou mais nova) ou 11, de 64 bits.
+
+</details>
+
+<details>
+<summary><b>Já uso o Volti 1</b></summary>
+<br>
+
+Atualize pelo próprio programa ou instale por cima. Nomes, limites e início com o Windows continuam. Saem os três layouts, o gráfico de 24 horas e parte dos temas.
+
+</details>
+
+<details>
+<summary><b>Quanto ele pesa</b></summary>
+<br>
 
 | Memória | Volti 1.1.2 | Volti 2.0 |
 | --- | --- | --- |
@@ -85,13 +99,19 @@ O programa não tem assinatura paga, então o Windows pode mostrar "editor desco
 
 Medido em janeiro de 2027 num Windows 11, duas vezes cada versão, com um mouse e um headset.
 
-## Privacidade
+</details>
 
-Não há conta, anúncio nem telemetria. O nível dos aparelhos fica no seu computador. A única coisa que o Volti procura na internet é uma versão nova aqui no GitHub, no máximo uma vez por dia e só quando você abre a janela. Ele nunca instala sem o seu clique.
+<details>
+<summary><b>Onde ficam os ajustes e o histórico</b></summary>
+<br>
 
 Os ajustes ficam em `HKEY_CURRENT_USER\Software\Volti`, e o histórico, em `%LOCALAPPDATA%\Volti`. O desinstalador deixa os dois, para o caso de você voltar. Apague-os se quiser. O histórico inclui o identificador de cada aparelho, então não publique esses arquivos.
 
-## Compilar
+</details>
+
+<details>
+<summary><b>Compilar</b></summary>
+<br>
 
 Precisa do [Rust](https://rustup.rs) para Windows. Nenhuma outra biblioteca além da `windows-sys`.
 
@@ -104,10 +124,10 @@ cargo run --features demo -- --devices 5   # aparelhos de exemplo
 
 O visual e as regras da interface estão em [DESIGN.md](DESIGN.md).
 
-## Licença e créditos
+</details>
 
-O Volti é software livre sob a [GNU AGPL 3.0](LICENSE) (`AGPL-3.0-only`). Quem redistribuir precisa oferecer o código correspondente.
+## Licença
 
-Os protocolos e referências de Joule, OpenMouse, Halo Battery, HyperBatteryMonitor, Solaar, Linux `hid-playstation`, Razer Battery Widget e outros estão em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md).
+Software livre sob a [GNU AGPL 3.0](LICENSE) (`AGPL-3.0-only`): quem redistribuir precisa oferecer o código correspondente. Os protocolos e referências de Joule, OpenMouse, Halo Battery, HyperBatteryMonitor, Solaar, Linux `hid-playstation`, Razer Battery Widget e outros estão em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md).
 
-<sub>As imagens são desenhadas pelo próprio Volti, com aparelhos de exemplo. As marcas citadas pertencem aos seus donos, e o Volti não tem ligação com elas.</sub>
+<sub>As janelas das imagens são desenhadas pelo próprio Volti, com aparelhos de exemplo. As marcas citadas pertencem aos seus donos, e o Volti não tem ligação com elas.</sub>
